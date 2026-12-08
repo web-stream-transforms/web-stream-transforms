@@ -41,16 +41,17 @@ function createLineWrapper(lineLength: number | undefined, lineSeparator: string
 }
 
 /**
- * `TransformStream` that encodes binary chunks (`BufferSource`) into Base-N text (`string`)
+ * `TransformStream` that encodes binary chunks (`AllowSharedBufferSource`) into Base-N text (`string`)
  * using a pluggable `BaseNEncoderCodec`.
  */
-export class BaseNEncoderStream extends TransformStream<BufferSource, string> {
+export class BaseNEncoderStream<Input extends AllowSharedBufferSource = Uint8Array>
+  extends TransformStream<Input, string> {
   /**
    * Creates a new Base-N encoder transform stream.
    * @param codec Codec providing the incremental encoder implementation (e.g. `base64()`, `base32()`, `base58()`, `hex()`, `base85()`).
    * @param options Optional stream mode, line wrapping, and queuing strategies.
    */
-  constructor(codec: BaseNEncoderCodec, options: BaseNEncoderStreamOptions = {}) {
+  constructor(codec: BaseNEncoderCodec, options: BaseNEncoderStreamOptions<Input> = {}) {
     const mode = options.mode ?? "stream";
     if (mode !== "stream" && mode !== "record") {
       throw new RangeError(`Invalid mode "${String(mode)}"; expected "stream" or "record"`);

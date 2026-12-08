@@ -2,16 +2,17 @@ import type { BaseNDecoderCodec, BaseNDecoderStreamOptions } from "./types.js";
 import { concatTwoBytes, toUint8Array } from "./utils.js";
 
 /**
- * `TransformStream` that decodes Base-N encoded text (`string`) or ASCII bytes (`BufferSource`)
+ * `TransformStream` that decodes Base-N encoded text (`string`) or ASCII bytes (`AllowSharedBufferSource`)
  * into binary `Uint8Array` chunks using a pluggable `BaseNDecoderCodec`.
  */
-export class BaseNDecoderStream extends TransformStream<string | BufferSource, Uint8Array> {
+export class BaseNDecoderStream<Input extends string | AllowSharedBufferSource = string>
+  extends TransformStream<Input, Uint8Array> {
   /**
    * Creates a new Base-N decoder transform stream.
    * @param codec Codec providing the incremental decoder implementation (e.g. `base64()`, `base32()`, `base58()`, `hex()`, `base85()`).
    * @param options Optional stream mode and queuing strategies.
    */
-  constructor(codec: BaseNDecoderCodec, options: BaseNDecoderStreamOptions = {}) {
+  constructor(codec: BaseNDecoderCodec, options: BaseNDecoderStreamOptions<Input> = {}) {
     const mode = options.mode ?? "stream";
     if (mode !== "stream" && mode !== "record") {
       throw new RangeError(`Invalid mode "${String(mode)}"; expected "stream" or "record"`);

@@ -68,9 +68,6 @@ function decodeBase64Group(
   }
 
   if (dataCount === 2) {
-    if (padCount !== 0 && padCount !== 2) {
-      throw new SyntaxError("Invalid Base64 padding length");
-    }
     if (strict && (v1 & 0x0f) !== 0) {
       throw new SyntaxError("Non-zero trailing bits in Base64 input");
     }
@@ -79,9 +76,6 @@ function decodeBase64Group(
   }
 
   if (dataCount === 3) {
-    if (padCount !== 0 && padCount !== 1) {
-      throw new SyntaxError("Invalid Base64 padding length");
-    }
     if (strict && (v2 & 0x03) !== 0) {
       throw new SyntaxError("Non-zero trailing bits in Base64 input");
     }

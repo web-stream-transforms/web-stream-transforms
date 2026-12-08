@@ -109,9 +109,6 @@ function decodeBase32Group(
   }
 
   if (dataCount === 2) {
-    if (padCount !== 0 && padCount !== 6) {
-      throw new SyntaxError("Invalid Base32 padding length");
-    }
     if (strict && (v1 & 0x03) !== 0) {
       throw new SyntaxError("Non-zero trailing bits in Base32 input");
     }
@@ -120,9 +117,6 @@ function decodeBase32Group(
   }
 
   if (dataCount === 4) {
-    if (padCount !== 0 && padCount !== 4) {
-      throw new SyntaxError("Invalid Base32 padding length");
-    }
     if (strict && (v3 & 0x0f) !== 0) {
       throw new SyntaxError("Non-zero trailing bits in Base32 input");
     }
@@ -132,9 +126,6 @@ function decodeBase32Group(
   }
 
   if (dataCount === 5) {
-    if (padCount !== 0 && padCount !== 3) {
-      throw new SyntaxError("Invalid Base32 padding length");
-    }
     if (strict && (v4 & 0x01) !== 0) {
       throw new SyntaxError("Non-zero trailing bits in Base32 input");
     }
@@ -145,9 +136,6 @@ function decodeBase32Group(
   }
 
   if (dataCount === 7) {
-    if (padCount !== 0 && padCount !== 1) {
-      throw new SyntaxError("Invalid Base32 padding length");
-    }
     if (strict && (v6 & 0x07) !== 0) {
       throw new SyntaxError("Non-zero trailing bits in Base32 input");
     }

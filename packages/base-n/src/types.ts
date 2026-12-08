@@ -45,7 +45,8 @@ export interface BaseNDecoderCodec {
 export interface BaseNCodec extends BaseNEncoderCodec, BaseNDecoderCodec {}
 
 /** Options for `BaseNEncoderStream`. */
-export interface BaseNEncoderStreamOptions extends TransformStreamOptions<BufferSource, string> {
+export interface BaseNEncoderStreamOptions<Input extends AllowSharedBufferSource = Uint8Array>
+  extends TransformStreamOptions<Input, string> {
   /**
    * Processing mode.
    * - `"stream"` (default): treats all chunks as one continuous byte stream.
@@ -64,7 +65,8 @@ export interface BaseNEncoderStreamOptions extends TransformStreamOptions<Buffer
 }
 
 /** Options for `BaseNDecoderStream`. */
-export interface BaseNDecoderStreamOptions extends TransformStreamOptions<string | BufferSource, Uint8Array> {
+export interface BaseNDecoderStreamOptions<Input extends string | AllowSharedBufferSource = string>
+  extends TransformStreamOptions<Input, Uint8Array> {
   /**
    * Processing mode.
    * - `"stream"` (default): treats all chunks as one continuous encoded stream.

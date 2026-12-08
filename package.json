@@ -8,6 +8,8 @@
     "packages/*"
   ],
   "scripts": {
+    "test:watch": "vitest watch --coverage",
+    "test": "vitest run --coverage --coverage.reporter=cobertura --coverage.reporter=text",
     "lint": "eslint --flag unstable_native_nodejs_ts_config",
     "typecheck": "tsc --noEmit && npm run typecheck --workspaces",
     "build": "npm run build --workspaces",
@@ -18,9 +20,12 @@
     "@eslint/json": "^2.1.1",
     "@eslint/markdown": "^9.0.0",
     "@stylistic/eslint-plugin": "^6.0.1",
+    "@types/node": "^26.6.6",
+    "@vitest/coverage-v8": "^5.1.1",
     "eslint": "^10.15.0",
     "globals": "^17.14.0",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.73.0"
+    "typescript-eslint": "^8.73.0",
+    "vitest": "^5.1.1"
   }
 }
