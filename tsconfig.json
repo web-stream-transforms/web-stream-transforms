@@ -2,6 +2,7 @@
   "extends": "./tsconfig.base.json",
   "include": ["eslint.config.mts"],
   "references": [
-    { "path": "./packages/helpers/tsconfig.build.json" }
+    { "path": "./packages/helpers/tsconfig.build.json" },
+    { "path": "./packages/base-n/tsconfig.build.json" }
   ]
 }

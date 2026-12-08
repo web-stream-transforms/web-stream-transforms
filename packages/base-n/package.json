@@ -1,0 +1,64 @@
+{
+  "name": "@web-stream-transforms/base-n",
+  "version": "0.1.0",
+  "description": "Composable Web Streams TransformStreams for Base16 (Hex), Base32, Base58, Base64, and Base85 encoding and decoding",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=24"
+  },
+  "license": "MIT",
+  "author": "juners",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/juner/stream-transforms.git",
+    "directory": "packages/base-n"
+  },
+  "homepage": "https://github.com/juner/stream-transforms/tree/main/packages/base-n#readme",
+  "bugs": {
+    "url": "https://github.com/juner/stream-transforms/issues"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./hex": {
+      "types": "./dist/codecs/hex.d.ts",
+      "import": "./dist/codecs/hex.js",
+      "default": "./dist/codecs/hex.js"
+    },
+    "./base32": {
+      "types": "./dist/codecs/base32.d.ts",
+      "import": "./dist/codecs/base32.js",
+      "default": "./dist/codecs/base32.js"
+    },
+    "./base58": {
+      "types": "./dist/codecs/base58.d.ts",
+      "import": "./dist/codecs/base58.js",
+      "default": "./dist/codecs/base58.js"
+    },
+    "./base64": {
+      "types": "./dist/codecs/base64.d.ts",
+      "import": "./dist/codecs/base64.js",
+      "default": "./dist/codecs/base64.js"
+    },
+    "./base85": {
+      "types": "./dist/codecs/base85.d.ts",
+      "import": "./dist/codecs/base85.js",
+      "default": "./dist/codecs/base85.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "clean": "node -e \"import('node:fs').then(({ rmSync }) => rmSync('dist', { recursive: true, force: true }))\""
+  }
+}
