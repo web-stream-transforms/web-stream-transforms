@@ -40,7 +40,7 @@ export function concatBytes(chunks: readonly Uint8Array[], totalLength: number):
     return EMPTY_BYTES;
   }
   if (chunks.length === 1) {
-    return chunks[0] ?? EMPTY_BYTES;
+    return chunks[0]!;
   }
   const merged = new Uint8Array(totalLength);
   let offset = 0;
@@ -70,7 +70,7 @@ export function validateAsciiAlphabet(
     if (code >= 128) {
       throw new RangeError(`${codecName} alphabet must contain only ASCII characters`);
     }
-    if (forbiddenChars.includes(alphabet[i] ?? "")) {
+    if (forbiddenChars.includes(alphabet.charAt(i))) {
       throw new RangeError(`${codecName} alphabet must not contain "${alphabet[i]}"`);
     }
     if (lookup[code] !== -1) {
@@ -88,5 +88,5 @@ export function getInputLength(input: string | Uint8Array): number {
 
 /** Reads the character/byte code at `index` from a `string` or `Uint8Array`. */
 export function getCodeAt(input: string | Uint8Array, index: number): number {
-  return typeof input === "string" ? input.charCodeAt(index) : (input[index] ?? 0);
+  return typeof input === "string" ? input.charCodeAt(index) : input[index]!;
 }

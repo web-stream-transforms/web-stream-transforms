@@ -50,7 +50,7 @@ export function hex(options: HexCodecOptions = {}): BaseNCodec {
           }
           let out = "";
           for (let i = 0; i < chunk.byteLength; i += 1) {
-            out += table[chunk[i] ?? 0] ?? "";
+            out += table[chunk[i]!]!;
           }
           return out;
         },

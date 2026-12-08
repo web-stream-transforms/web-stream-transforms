@@ -78,6 +78,7 @@ describe("base58 / base58check codec", () => {
       const encoded = await encode(codec, withZeros, 2);
       expect(encoded.startsWith(BASE58_ALPHABETS[preset][0]!.repeat(3))).toBe(true);
       expect(await decode(codec, ` ${encoded}\n`, 1, true)).toEqual(withZeros);
+      expect(await decode(codec, ` ${encoded}\n`, 0, false)).toEqual(withZeros);
     }
 
     const custom = base58({ alphabet: BASE58_ALPHABETS.bitcoin });

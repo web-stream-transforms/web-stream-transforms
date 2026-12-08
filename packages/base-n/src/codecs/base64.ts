@@ -55,10 +55,10 @@ function decodeBase64Group(
   out: Uint8Array,
   outIndex: number,
 ): number {
-  const v0 = group[0] ?? 0;
-  const v1 = group[1] ?? 0;
-  const v2 = group[2] ?? 0;
-  const v3 = group[3] ?? 0;
+  const v0 = group[0]!;
+  const v1 = group[1]!;
+  const v2 = group[2]!;
+  const v3 = group[3]!;
 
   if (dataCount === 4 && padCount === 0) {
     out[outIndex] = (v0 << 2) | (v1 >>> 4);
@@ -122,25 +122,25 @@ export function base64(options: Base64CodecOptions = {}): BaseNCodec {
             remLen += take;
             offset += take;
             if (remLen === 3) {
-              const b0 = rem[0] ?? 0;
-              const b1 = rem[1] ?? 0;
-              const b2 = rem[2] ?? 0;
-              out += (alphabet[b0 >>> 2] ?? "")
-                + (alphabet[((b0 & 0x03) << 4) | (b1 >>> 4)] ?? "")
-                + (alphabet[((b1 & 0x0f) << 2) | (b2 >>> 6)] ?? "")
-                + (alphabet[b2 & 0x3f] ?? "");
+              const b0 = rem[0]!;
+              const b1 = rem[1]!;
+              const b2 = rem[2]!;
+              out += alphabet.charAt(b0 >>> 2)
+                + alphabet.charAt(((b0 & 0x03) << 4) | (b1 >>> 4))
+                + alphabet.charAt(((b1 & 0x0f) << 2) | (b2 >>> 6))
+                + alphabet.charAt(b2 & 0x3f);
               remLen = 0;
             }
           }
 
           while (offset + 3 <= chunk.byteLength) {
-            const b0 = chunk[offset] ?? 0;
-            const b1 = chunk[offset + 1] ?? 0;
-            const b2 = chunk[offset + 2] ?? 0;
-            out += (alphabet[b0 >>> 2] ?? "")
-              + (alphabet[((b0 & 0x03) << 4) | (b1 >>> 4)] ?? "")
-              + (alphabet[((b1 & 0x0f) << 2) | (b2 >>> 6)] ?? "")
-              + (alphabet[b2 & 0x3f] ?? "");
+            const b0 = chunk[offset]!;
+            const b1 = chunk[offset + 1]!;
+            const b2 = chunk[offset + 2]!;
+            out += alphabet.charAt(b0 >>> 2)
+              + alphabet.charAt(((b0 & 0x03) << 4) | (b1 >>> 4))
+              + alphabet.charAt(((b1 & 0x0f) << 2) | (b2 >>> 6))
+              + alphabet.charAt(b2 & 0x3f);
             offset += 3;
           }
 
@@ -155,18 +155,18 @@ export function base64(options: Base64CodecOptions = {}): BaseNCodec {
           if (remLen === 0) {
             return "";
           }
-          const b0 = rem[0] ?? 0;
+          const b0 = rem[0]!;
           let out: string;
           if (remLen === 1) {
-            out = (alphabet[b0 >>> 2] ?? "")
-              + (alphabet[(b0 & 0x03) << 4] ?? "")
+            out = alphabet.charAt(b0 >>> 2)
+              + alphabet.charAt((b0 & 0x03) << 4)
               + (omitPadding ? "" : "==");
           }
           else {
-            const b1 = rem[1] ?? 0;
-            out = (alphabet[b0 >>> 2] ?? "")
-              + (alphabet[((b0 & 0x03) << 4) | (b1 >>> 4)] ?? "")
-              + (alphabet[(b1 & 0x0f) << 2] ?? "")
+            const b1 = rem[1]!;
+            out = alphabet.charAt(b0 >>> 2)
+              + alphabet.charAt(((b0 & 0x03) << 4) | (b1 >>> 4))
+              + alphabet.charAt((b1 & 0x0f) << 2)
               + (omitPadding ? "" : "=");
           }
           remLen = 0;
@@ -212,7 +212,7 @@ export function base64(options: Base64CodecOptions = {}): BaseNCodec {
             if (padCount > 0) {
               throw new SyntaxError("Unexpected character after Base64 padding");
             }
-            const value = code < 128 ? (lookup[code] ?? -1) : -1;
+            const value = code < 128 ? lookup[code]! : -1;
             if (value === -1) {
               throw new SyntaxError(`Invalid Base64 character "${String.fromCharCode(code)}"`);
             }

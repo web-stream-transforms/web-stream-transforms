@@ -90,14 +90,14 @@ function decodeBase32Group(
   out: Uint8Array,
   outIndex: number,
 ): number {
-  const v0 = group[0] ?? 0;
-  const v1 = group[1] ?? 0;
-  const v2 = group[2] ?? 0;
-  const v3 = group[3] ?? 0;
-  const v4 = group[4] ?? 0;
-  const v5 = group[5] ?? 0;
-  const v6 = group[6] ?? 0;
-  const v7 = group[7] ?? 0;
+  const v0 = group[0]!;
+  const v1 = group[1]!;
+  const v2 = group[2]!;
+  const v3 = group[3]!;
+  const v4 = group[4]!;
+  const v5 = group[5]!;
+  const v6 = group[6]!;
+  const v7 = group[7]!;
 
   if (dataCount === 8 && padCount === 0) {
     out[outIndex] = (v0 << 3) | (v1 >>> 2);
@@ -185,37 +185,37 @@ export function base32(options: Base32CodecOptions = {}): BaseNCodec {
             remLen += take;
             offset += take;
             if (remLen === 5) {
-              const b0 = rem[0] ?? 0;
-              const b1 = rem[1] ?? 0;
-              const b2 = rem[2] ?? 0;
-              const b3 = rem[3] ?? 0;
-              const b4 = rem[4] ?? 0;
-              out += (alphabet[b0 >>> 3] ?? "")
-                + (alphabet[((b0 & 0x07) << 2) | (b1 >>> 6)] ?? "")
-                + (alphabet[(b1 >>> 1) & 0x1f] ?? "")
-                + (alphabet[((b1 & 0x01) << 4) | (b2 >>> 4)] ?? "")
-                + (alphabet[((b2 & 0x0f) << 1) | (b3 >>> 7)] ?? "")
-                + (alphabet[(b3 >>> 2) & 0x1f] ?? "")
-                + (alphabet[((b3 & 0x03) << 3) | (b4 >>> 5)] ?? "")
-                + (alphabet[b4 & 0x1f] ?? "");
+              const b0 = rem[0]!;
+              const b1 = rem[1]!;
+              const b2 = rem[2]!;
+              const b3 = rem[3]!;
+              const b4 = rem[4]!;
+              out += alphabet.charAt(b0 >>> 3)
+                + alphabet.charAt(((b0 & 0x07) << 2) | (b1 >>> 6))
+                + alphabet.charAt((b1 >>> 1) & 0x1f)
+                + alphabet.charAt(((b1 & 0x01) << 4) | (b2 >>> 4))
+                + alphabet.charAt(((b2 & 0x0f) << 1) | (b3 >>> 7))
+                + alphabet.charAt((b3 >>> 2) & 0x1f)
+                + alphabet.charAt(((b3 & 0x03) << 3) | (b4 >>> 5))
+                + alphabet.charAt(b4 & 0x1f);
               remLen = 0;
             }
           }
 
           while (offset + 5 <= chunk.byteLength) {
-            const b0 = chunk[offset] ?? 0;
-            const b1 = chunk[offset + 1] ?? 0;
-            const b2 = chunk[offset + 2] ?? 0;
-            const b3 = chunk[offset + 3] ?? 0;
-            const b4 = chunk[offset + 4] ?? 0;
-            out += (alphabet[b0 >>> 3] ?? "")
-              + (alphabet[((b0 & 0x07) << 2) | (b1 >>> 6)] ?? "")
-              + (alphabet[(b1 >>> 1) & 0x1f] ?? "")
-              + (alphabet[((b1 & 0x01) << 4) | (b2 >>> 4)] ?? "")
-              + (alphabet[((b2 & 0x0f) << 1) | (b3 >>> 7)] ?? "")
-              + (alphabet[(b3 >>> 2) & 0x1f] ?? "")
-              + (alphabet[((b3 & 0x03) << 3) | (b4 >>> 5)] ?? "")
-              + (alphabet[b4 & 0x1f] ?? "");
+            const b0 = chunk[offset]!;
+            const b1 = chunk[offset + 1]!;
+            const b2 = chunk[offset + 2]!;
+            const b3 = chunk[offset + 3]!;
+            const b4 = chunk[offset + 4]!;
+            out += alphabet.charAt(b0 >>> 3)
+              + alphabet.charAt(((b0 & 0x07) << 2) | (b1 >>> 6))
+              + alphabet.charAt((b1 >>> 1) & 0x1f)
+              + alphabet.charAt(((b1 & 0x01) << 4) | (b2 >>> 4))
+              + alphabet.charAt(((b2 & 0x0f) << 1) | (b3 >>> 7))
+              + alphabet.charAt((b3 >>> 2) & 0x1f)
+              + alphabet.charAt(((b3 & 0x03) << 3) | (b4 >>> 5))
+              + alphabet.charAt(b4 & 0x1f);
             offset += 5;
           }
 
@@ -230,40 +230,40 @@ export function base32(options: Base32CodecOptions = {}): BaseNCodec {
           if (remLen === 0) {
             return "";
           }
-          const b0 = rem[0] ?? 0;
-          const b1 = remLen > 1 ? (rem[1] ?? 0) : 0;
-          const b2 = remLen > 2 ? (rem[2] ?? 0) : 0;
-          const b3 = remLen > 3 ? (rem[3] ?? 0) : 0;
+          const b0 = rem[0]!;
+          const b1 = remLen > 1 ? rem[1]! : 0;
+          const b2 = remLen > 2 ? rem[2]! : 0;
+          const b3 = remLen > 3 ? rem[3]! : 0;
           let out: string;
 
           if (remLen === 1) {
-            out = (alphabet[b0 >>> 3] ?? "")
-              + (alphabet[(b0 & 0x07) << 2] ?? "")
+            out = alphabet.charAt(b0 >>> 3)
+              + alphabet.charAt((b0 & 0x07) << 2)
               + (omitPadding ? "" : "======");
           }
           else if (remLen === 2) {
-            out = (alphabet[b0 >>> 3] ?? "")
-              + (alphabet[((b0 & 0x07) << 2) | (b1 >>> 6)] ?? "")
-              + (alphabet[(b1 >>> 1) & 0x1f] ?? "")
-              + (alphabet[(b1 & 0x01) << 4] ?? "")
+            out = alphabet.charAt(b0 >>> 3)
+              + alphabet.charAt(((b0 & 0x07) << 2) | (b1 >>> 6))
+              + alphabet.charAt((b1 >>> 1) & 0x1f)
+              + alphabet.charAt((b1 & 0x01) << 4)
               + (omitPadding ? "" : "====");
           }
           else if (remLen === 3) {
-            out = (alphabet[b0 >>> 3] ?? "")
-              + (alphabet[((b0 & 0x07) << 2) | (b1 >>> 6)] ?? "")
-              + (alphabet[(b1 >>> 1) & 0x1f] ?? "")
-              + (alphabet[((b1 & 0x01) << 4) | (b2 >>> 4)] ?? "")
-              + (alphabet[(b2 & 0x0f) << 1] ?? "")
+            out = alphabet.charAt(b0 >>> 3)
+              + alphabet.charAt(((b0 & 0x07) << 2) | (b1 >>> 6))
+              + alphabet.charAt((b1 >>> 1) & 0x1f)
+              + alphabet.charAt(((b1 & 0x01) << 4) | (b2 >>> 4))
+              + alphabet.charAt((b2 & 0x0f) << 1)
               + (omitPadding ? "" : "===");
           }
           else {
-            out = (alphabet[b0 >>> 3] ?? "")
-              + (alphabet[((b0 & 0x07) << 2) | (b1 >>> 6)] ?? "")
-              + (alphabet[(b1 >>> 1) & 0x1f] ?? "")
-              + (alphabet[((b1 & 0x01) << 4) | (b2 >>> 4)] ?? "")
-              + (alphabet[((b2 & 0x0f) << 1) | (b3 >>> 7)] ?? "")
-              + (alphabet[(b3 >>> 2) & 0x1f] ?? "")
-              + (alphabet[(b3 & 0x03) << 3] ?? "")
+            out = alphabet.charAt(b0 >>> 3)
+              + alphabet.charAt(((b0 & 0x07) << 2) | (b1 >>> 6))
+              + alphabet.charAt((b1 >>> 1) & 0x1f)
+              + alphabet.charAt(((b1 & 0x01) << 4) | (b2 >>> 4))
+              + alphabet.charAt(((b2 & 0x0f) << 1) | (b3 >>> 7))
+              + alphabet.charAt((b3 >>> 2) & 0x1f)
+              + alphabet.charAt((b3 & 0x03) << 3)
               + (omitPadding ? "" : "=");
           }
 
@@ -313,7 +313,7 @@ export function base32(options: Base32CodecOptions = {}): BaseNCodec {
             if (padCount > 0) {
               throw new SyntaxError("Unexpected character after Base32 padding");
             }
-            const value = code < 128 ? (lookup[code] ?? -1) : -1;
+            const value = code < 128 ? lookup[code]! : -1;
             if (value === -1) {
               throw new SyntaxError(`Invalid Base32 character "${String.fromCharCode(code)}"`);
             }

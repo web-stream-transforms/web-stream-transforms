@@ -93,6 +93,7 @@ describe("hex / base16 codec", () => {
   it("handles empty chunks, whitespace option, and rejects invalid inputs", async () => {
     const codec = hex({ ignoreWhitespace: true });
     expect(await decode(codec, "  66\t6f\r\n6f  ", 1)).toEqual(textEncoder.encode("foo"));
+    expect(await decode(codec, "  66\t6f\r\n6f  ", 0)).toEqual(textEncoder.encode("foo"));
     expect(await decode(codec, "", 0)).toEqual(new Uint8Array(0));
     expect(await encode(codec, new Uint8Array(0))).toBe("");
 

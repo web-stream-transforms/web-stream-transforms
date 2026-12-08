@@ -55,6 +55,12 @@ describe("@web-stream-transforms/base-n streams and utilities", () => {
     expect(wrappedSplit).toBe(wrappedFull);
     expect(wrappedFull.split("\r\n").every(line => line.length <= 10)).toBe(true);
 
+    // Stream mode wraps trailing bytes emitted during flush()
+    const wrappedWithFlushTail = (await collect(
+      streamFrom([textEncoder.encode("abcd")]).pipeThrough(new BaseNEncoderStream(base64(), { lineLength: 4 })),
+    )).join("");
+    expect(wrappedWithFlushTail).toBe("YWJj\nZA==");
+
     // Record mode with line wrapping resets column per record
     const recordWrapped = await collect(
       streamFrom([textEncoder.encode("foobar"), new Uint8Array(0)]).pipeThrough(

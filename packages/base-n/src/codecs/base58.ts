@@ -75,20 +75,20 @@ function encodeBase58Bytes(bytes: Uint8Array, alphabet: string): string {
 
   let value = 0n;
   for (let i = zeros; i < bytes.byteLength; i += 1) {
-    value = (value << 8n) | BigInt(bytes[i] ?? 0);
+    value = (value << 8n) | BigInt(bytes[i]!);
   }
 
   const digits: string[] = [];
   while (value > 0n) {
     const rem = Number(value % 58n);
-    digits.push(alphabet[rem] ?? "");
+    digits.push(alphabet.charAt(rem));
     value /= 58n;
   }
 
-  const zeroChar = alphabet[0] ?? "1";
+  const zeroChar = alphabet.charAt(0);
   let result = zeroChar.repeat(zeros);
   for (let i = digits.length - 1; i >= 0; i -= 1) {
-    result += digits[i] ?? "";
+    result += digits[i]!;
   }
   return result;
 }
@@ -104,7 +104,7 @@ function decodeBase58Digits(digits: Uint8Array): Uint8Array {
 
   let value = 0n;
   for (let i = zeros; i < digits.byteLength; i += 1) {
-    value = value * 58n + BigInt(digits[i] ?? 0);
+    value = value * 58n + BigInt(digits[i]!);
   }
 
   const bytes: number[] = [];
@@ -115,7 +115,7 @@ function decodeBase58Digits(digits: Uint8Array): Uint8Array {
 
   const out = new Uint8Array(zeros + bytes.length);
   for (let i = 0; i < bytes.length; i += 1) {
-    out[zeros + i] = bytes[bytes.length - 1 - i] ?? 0;
+    out[zeros + i] = bytes[bytes.length - 1 - i]!;
   }
   return out;
 }
@@ -194,7 +194,7 @@ export function base58(options: Base58CodecOptions = {}): BaseNCodec {
             if (ignoreWhitespace && isAsciiWhitespace(code)) {
               continue;
             }
-            const value = code < 128 ? (lookup[code] ?? -1) : -1;
+            const value = code < 128 ? lookup[code]! : -1;
             if (value === -1) {
               throw new SyntaxError(`Invalid Base58 character "${String.fromCharCode(code)}"`);
             }

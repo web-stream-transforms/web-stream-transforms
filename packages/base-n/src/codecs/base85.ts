@@ -43,11 +43,11 @@ function encodeQuad(value: number, alphabet: string): string {
   q = Math.floor(q / 85);
   const c1 = q % 85;
   const c0 = Math.floor(q / 85);
-  return (alphabet[c0] ?? "")
-    + (alphabet[c1] ?? "")
-    + (alphabet[c2] ?? "")
-    + (alphabet[c3] ?? "")
-    + (alphabet[c4] ?? "");
+  return alphabet.charAt(c0)
+    + alphabet.charAt(c1)
+    + alphabet.charAt(c2)
+    + alphabet.charAt(c3)
+    + alphabet.charAt(c4);
 }
 
 function decodeGroupToBytes(
@@ -56,11 +56,11 @@ function decodeGroupToBytes(
   out: Uint8Array,
   outIndex: number,
 ): number {
-  const v0 = group[0] ?? 0;
-  const v1 = count > 1 ? (group[1] ?? 0) : 84;
-  const v2 = count > 2 ? (group[2] ?? 0) : 84;
-  const v3 = count > 3 ? (group[3] ?? 0) : 84;
-  const v4 = count > 4 ? (group[4] ?? 0) : 84;
+  const v0 = group[0]!;
+  const v1 = group[1]!;
+  const v2 = count > 2 ? group[2]! : 84;
+  const v3 = count > 3 ? group[3]! : 84;
+  const v4 = count > 4 ? group[4]! : 84;
 
   const value = v0 * POW85_4 + v1 * POW85_3 + v2 * POW85_2 + v3 * 85 + v4;
   if (value > 0xffffffff) {
@@ -132,17 +132,17 @@ export function base85(options: Base85CodecOptions = {}): BaseNCodec {
             remLen += take;
             offset += take;
             if (remLen === 4) {
-              out += encodeFullQuad(rem[0] ?? 0, rem[1] ?? 0, rem[2] ?? 0, rem[3] ?? 0);
+              out += encodeFullQuad(rem[0]!, rem[1]!, rem[2]!, rem[3]!);
               remLen = 0;
             }
           }
 
           while (offset + 4 <= chunk.byteLength) {
             out += encodeFullQuad(
-              chunk[offset] ?? 0,
-              chunk[offset + 1] ?? 0,
-              chunk[offset + 2] ?? 0,
-              chunk[offset + 3] ?? 0,
+              chunk[offset]!,
+              chunk[offset + 1]!,
+              chunk[offset + 2]!,
+              chunk[offset + 3]!,
             );
             offset += 4;
           }
@@ -165,9 +165,9 @@ export function base85(options: Base85CodecOptions = {}): BaseNCodec {
               remLen = 0;
               throw new RangeError("Z85 input length must be a multiple of 4 bytes");
             }
-            const b0 = rem[0] ?? 0;
-            const b1 = remLen > 1 ? (rem[1] ?? 0) : 0;
-            const b2 = remLen > 2 ? (rem[2] ?? 0) : 0;
+            const b0 = rem[0]!;
+            const b1 = remLen > 1 ? rem[1]! : 0;
+            const b2 = remLen > 2 ? rem[2]! : 0;
             const value = ((b0 << 24) | (b1 << 16) | (b2 << 8)) >>> 0;
             out += encodeQuad(value, alphabet).slice(0, remLen + 1);
             remLen = 0;
@@ -249,7 +249,7 @@ export function base85(options: Base85CodecOptions = {}): BaseNCodec {
               continue;
             }
 
-            const value = code < 128 ? (lookup[code] ?? -1) : -1;
+            const value = code < 128 ? lookup[code]! : -1;
             if (value === -1) {
               throw new SyntaxError(`Invalid Base85 character "${String.fromCharCode(code)}"`);
             }
