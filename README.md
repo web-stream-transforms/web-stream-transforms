@@ -1,11 +1,82 @@
 # Web Stream Transforms
 
-A monorepo of small, composable utilities for the Web Streams API.
+Small, composable, zero-dependency `TransformStream` utilities for the [Web Streams API](https://streams.spec.whatwg.org/).
+
+[![CI](https://github.com/web-stream-transforms/web-stream-transforms/actions/workflows/test.yml/badge.svg)](https://github.com/web-stream-transforms/web-stream-transforms/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
 ## Packages
 
-- [`@web-stream-transforms/helpers`](./packages/helpers) — generic `TransformStream` utilities (`Map`, `Filter`, `Take`, `TakeWhile`, `Drop`, `DropWhile`, `FlatMap`, `Scan`, `Tap`, `Chunk`), plus dedicated subpath exports for binary (`./binary`) and text (`./text`) streams.
-- [`@web-stream-transforms/base-n`](./packages/base-n) — pluggable `TransformStream` codecs for Base16 (Hex), Base32, Base58 / Base58Check, Base64 / Base64URL, and Base85.
+| Package | npm | Subpaths | Description |
+| --- | --- | --- | --- |
+| [`@web-stream-transforms/helpers`](./packages/helpers) | [![npm](https://img.shields.io/npm/v/@web-stream-transforms/helpers)](https://www.npmjs.com/package/@web-stream-transforms/helpers) | `./binary`, `./text` | Generic (`Map`, `Filter`, `Take`, `TakeWhile`, `Drop`, `DropWhile`, `FlatMap`, `Scan`, `Tap`, `Chunk`), binary (`BinaryChunk`, `BinaryTake`, `BinaryDrop`, `BinarySplit`), and text (`TextLine`, `TextSplit`, `TextJoin`) transforms. |
+| [`@web-stream-transforms/base-n`](./packages/base-n) | [![npm](https://img.shields.io/npm/v/@web-stream-transforms/base-n)](https://www.npmjs.com/package/@web-stream-transforms/base-n) | `./hex`, `./base32`, `./base58`, `./base64`, `./base85` | Pluggable `BaseNEncoderStream` / `BaseNDecoderStream` with Base16 (Hex), Base32 (RFC 4648 / Crockford), Base58 / Base58Check, Base64 / Base64URL, and Base85 (Ascii85 / Z85 / RFC 1924 alphabet) codecs. |
+
+## Features
+
+- **Zero runtime dependencies**: Built exclusively on standard Web APIs (`Web Streams API`, and `Web Crypto API` for Base58Check).
+- **Composable by default**: Standard `TransformStream` subclasses that chain cleanly with `.pipeThrough()`.
+- **TypeScript-first & tree-shakeable**: Full `.d.ts` declarations, `sideEffects: false`, ESM-native with Node.js 24+ `require()` compatibility.
+- **Chunk-boundary safe**: Streaming codecs, line/delimiter splitters, and binary re-chunkers handle arbitrary chunk splits cleanly.
+
+## Install
+
+```sh
+npm install @web-stream-transforms/helpers @web-stream-transforms/base-n
+```
+
+Each package is published independently, so you can install only what you need.
+
+## Usage
+
+### Generic, Text, and Binary Stream Pipelines (`@web-stream-transforms/helpers`)
+
+```ts
+import {
+  ChunkTransformStream,
+  FilterTransformStream,
+  MapTransformStream,
+} from "@web-stream-transforms/helpers";
+import { TextLineTransformStream } from "@web-stream-transforms/helpers/text";
+import { BinaryChunkTransformStream } from "@web-stream-transforms/helpers/binary";
+
+// Parse non-empty NDJSON lines from a fetch() response and batch them by 100
+const batches = response.body!
+  .pipeThrough(new TextDecoderStream())
+  .pipeThrough(new TextLineTransformStream({ maxLineLength: 64 * 1024 }))
+  .pipeThrough(new FilterTransformStream((line) => line.length > 0))
+  .pipeThrough(new MapTransformStream((line) => JSON.parse(line)))
+  .pipeThrough(new ChunkTransformStream(100));
+
+// Re-chunk an arbitrary byte stream into fixed 4 KiB Uint8Array blocks
+const blocks = byteStream.pipeThrough(new BinaryChunkTransformStream(4096));
+```
+
+### Streaming Base-N Encoding & Decoding (`@web-stream-transforms/base-n`)
+
+```ts
+import { BaseNDecoderStream, BaseNEncoderStream, base64 } from "@web-stream-transforms/base-n";
+import { TextLineTransformStream } from "@web-stream-transforms/helpers/text";
+
+// Encode binary chunks into 64-character PEM-wrapped Base64 lines
+const pemBody = byteStream.pipeThrough(
+  new BaseNEncoderStream(base64(), { lineLength: 64, lineSeparator: "\n" }),
+);
+
+// Decode Base64 directly from a fetch() byte stream (no TextDecoderStream required)
+const decoded = response.body!.pipeThrough(new BaseNDecoderStream(base64()));
+
+// Decode line-delimited Base64 records independently in O(1) memory
+const records = response.body!
+  .pipeThrough(new TextDecoderStream())
+  .pipeThrough(new TextLineTransformStream({ maxLineLength: 64 * 1024 }))
+  .pipeThrough(new BaseNDecoderStream(base64(), { mode: "record" }));
+```
+
+See each package's README for full API details and options:
+
+- [`packages/helpers/README.md`](./packages/helpers/README.md)
+- [`packages/base-n/README.md`](./packages/base-n/README.md)
 
 ## Development
 
@@ -25,3 +96,7 @@ Packages live under `packages/*` and can be published independently.
 - **Primary registry**: Packages are published to [npm](https://www.npmjs.com/) as the standard registry for consumers (`npm install @web-stream-transforms/<name>`), and mirrored to GitHub Packages.
 - **Automated release workflow**: Publishing a GitHub Release triggers `.github/workflows/publish.yml`, which runs `lint`, `typecheck`, `build`, `test:smoke`, and `test`, then stages packages to npm via `npm stage publish --provenance` (requiring manual approval with 2FA via `npm stage approve`) and publishes to GitHub Packages.
 - **Manual workflow dispatch**: `.github/workflows/publish.yml` can also be triggered manually from GitHub Actions. `dry_run` defaults to `true` for safety; uncheck it to perform a real publish.
+
+## License
+
+MIT
