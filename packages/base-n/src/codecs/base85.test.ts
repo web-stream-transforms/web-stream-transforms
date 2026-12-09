@@ -121,35 +121,41 @@ describe("base85 codec", () => {
     expect(base85Encode()).toBeInstanceOf(BaseNEncoderStream);
     expect(base85Decode()).toBeInstanceOf(BaseNDecoderStream);
 
-    const bytes = textEncoder.encode("test");
+    const bytesA = textEncoder.encode("test");
+    const bytesB = textEncoder.encode("data");
+    const expectedA = await encode(base85({ variant: "z85" }), bytesA);
+    const expectedB = await encode(base85({ variant: "z85" }), bytesB);
+
     const encodedParts: string[] = [];
-    for await (const part of streamFrom([bytes]).pipeThrough(base85Encode({ variant: "z85", lineLength: 2 }))) {
+    for await (const part of streamFrom([bytesA]).pipeThrough(base85Encode({ variant: "z85", lineLength: 2 }))) {
       encodedParts.push(part);
     }
-    expect(encodedParts.join("").replaceAll("\n", "")).toHaveLength(5);
+    expect(encodedParts.join("")).toBe(
+      `${expectedA.slice(0, 2)}\n${expectedA.slice(2, 4)}\n${expectedA.slice(4)}`,
+    );
 
     const decodedParts: Uint8Array[] = [];
-    for await (const part of streamFrom(encodedParts.map(part => part.replaceAll("\n", ""))).pipeThrough(
+    for await (const part of streamFrom([expectedA, expectedB]).pipeThrough(
       base85Decode({ variant: "z85", mode: "record" }),
     )) {
       decodedParts.push(part);
     }
-    expect(decodedParts).toEqual([bytes]);
+    expect(decodedParts).toEqual([bytesA, bytesB]);
 
     const viewEncoded: string[] = [];
-    for await (const part of streamFrom([new DataView(textEncoder.encode("test").buffer)]).pipeThrough(
+    for await (const part of streamFrom([new DataView(bytesA.buffer, bytesA.byteOffset, bytesA.byteLength)]).pipeThrough(
       base85Encode<DataView>({ variant: "z85" }),
     )) {
       viewEncoded.push(part);
     }
-    expect(viewEncoded.join("")).toHaveLength(5);
+    expect(viewEncoded.join("")).toBe(expectedA);
 
     const byteDecoded: Uint8Array[] = [];
-    for await (const part of streamFrom([textEncoder.encode(viewEncoded.join(""))]).pipeThrough(
+    for await (const part of streamFrom([textEncoder.encode(expectedA)]).pipeThrough(
       base85Decode<Uint8Array>({ variant: "z85" }),
     )) {
       byteDecoded.push(part);
     }
-    expect(byteDecoded).toEqual([bytes]);
+    expect(byteDecoded).toEqual([bytesA]);
   });
 });

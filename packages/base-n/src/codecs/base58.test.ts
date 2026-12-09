@@ -113,11 +113,14 @@ describe("base58 / base58check codec", () => {
     expect(base58Decode()).toBeInstanceOf(BaseNDecoderStream);
 
     const records = [textEncoder.encode("alpha"), textEncoder.encode("beta")];
+    const expectedEncoded = await Promise.all(
+      records.map(record => encode(base58({ check: true }), record)),
+    );
     const encodedParts: string[] = [];
     for await (const part of streamFrom(records).pipeThrough(base58Encode({ check: true, mode: "record" }))) {
       encodedParts.push(part);
     }
-    expect(encodedParts).toHaveLength(2);
+    expect(encodedParts).toEqual(expectedEncoded);
 
     const decodedParts: Uint8Array[] = [];
     for await (const part of streamFrom(encodedParts).pipeThrough(base58Decode({ check: true, mode: "record" }))) {
