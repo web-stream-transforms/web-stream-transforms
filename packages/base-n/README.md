@@ -1,6 +1,6 @@
 # @web-stream-transforms/base-n
 
-Composable, tree-shakeable Web Streams `TransformStream` codecs for **Base16 (Hex)**, **Base32**, **Base58 / Base58Check**, **Base64 / Base64URL**, and **Base85 (Ascii85 / Z85 / RFC 1924)**.
+Composable, tree-shakeable Web Streams `TransformStream` codecs for **Base16 (Hex)**, **Base32**, **Base58 / Base58Check**, **Base64 / Base64URL**, and **Base85 (Ascii85 / Z85 / RFC 1924 alphabet)**.
 
 ## Features
 

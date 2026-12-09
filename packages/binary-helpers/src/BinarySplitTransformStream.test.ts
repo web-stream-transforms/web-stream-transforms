@@ -38,6 +38,18 @@ describe("BinarySplitTransformStream", () => {
       ),
     );
     expect(withTrailing.map(b => dec.decode(b))).toEqual(["one", "two"]);
+
+    // Mutating a Buffer-like Uint8Array subclass delimiter (where slice() returns a shared view) must not affect splitting
+    class SharedSliceUint8Array extends Uint8Array {
+      override slice(start?: number, end?: number): this {
+        return this.subarray(start, end) as this;
+      }
+    }
+    const bufDelim = new SharedSliceUint8Array([0x2c]); // ','
+    const split = new BinarySplitTransformStream(bufDelim);
+    bufDelim[0] = 0x3b; // ';'
+    const bufOut = await collect(streamFrom([new SharedSliceUint8Array(enc.encode("a,b;c"))]).pipeThrough(split));
+    expect(bufOut.map(b => dec.decode(b))).toEqual(["a", "b;c"]);
   });
 
   it("supports includeDelimiter and maxChunkByteLength enforcement", async () => {

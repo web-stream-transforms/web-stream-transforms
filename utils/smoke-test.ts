@@ -152,6 +152,26 @@ const binaryOut = await Array.fromAsync(
 );
 assert.deepEqual(binaryOut, [new Uint8Array([1, 2]), new Uint8Array([3, 4])]);
 
+// Verify Node.js Buffer mutation does not leak through shared Buffer.prototype.slice() views
+const bufDelim = Buffer.from(",");
+const bufSplit = new BinarySplitTransformStream(bufDelim);
+bufDelim[0] = 0x3b;
+const bufSplitOut = await Array.fromAsync(from([Buffer.from("a,b;c")]).pipeThrough(bufSplit));
+assert.deepEqual(bufSplitOut.map(b => new TextDecoder().decode(b)), ["a", "b;c"]);
+
+const bufIn = Buffer.from("abcd");
+const bufChunk = new BinaryChunkTransformStream(2);
+const bufWriter = bufChunk.writable.getWriter();
+const bufReader = bufChunk.readable.getReader();
+const bufWrite = bufWriter.write(bufIn);
+const bufFirst = await bufReader.read();
+await bufWrite;
+bufIn.fill(0x78);
+const bufSecond = await bufReader.read();
+assert.deepEqual(bufFirst.value, new Uint8Array([0x61, 0x62]));
+assert.deepEqual(bufSecond.value, new Uint8Array([0x63, 0x64]));
+await bufReader.cancel();
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const encoded = (await Array.fromAsync(

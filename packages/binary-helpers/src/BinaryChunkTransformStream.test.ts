@@ -56,6 +56,25 @@ describe("BinaryChunkTransformStream", () => {
       streamFrom<BufferSource>([view]).pipeThrough(new BinaryChunkTransformStream(2)),
     );
     expect(fromView).toEqual([new Uint8Array([10, 20]), new Uint8Array([30])]);
+
+    // Mutating a Buffer-like Uint8Array subclass (where slice() returns a shared view) must not corrupt queued output
+    class SharedSliceUint8Array extends Uint8Array {
+      override slice(start?: number, end?: number): this {
+        return this.subarray(start, end) as this;
+      }
+    }
+    const bufInput = new SharedSliceUint8Array([0x61, 0x62, 0x63, 0x64]);
+    const chunkStream = new BinaryChunkTransformStream(2);
+    const writer = chunkStream.writable.getWriter();
+    const reader = chunkStream.readable.getReader();
+    const writePromise = writer.write(bufInput);
+    const first = await reader.read();
+    await writePromise;
+    bufInput.fill(0x78); // 'x'
+    const second = await reader.read();
+    expect(first.value).toEqual(new Uint8Array([0x61, 0x62]));
+    expect(second.value).toEqual(new Uint8Array([0x63, 0x64]));
+    await reader.cancel();
   });
 
   it("rejects invalid byteLength values", () => {

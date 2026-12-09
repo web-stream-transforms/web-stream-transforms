@@ -1,9 +1,9 @@
 /** Empty byte array sentinel reused to avoid unnecessary allocations. */
 export const EMPTY_BYTES = new Uint8Array(0);
 
-/** Converts any `AllowSharedBufferSource` (`ArrayBuffer`, `SharedArrayBuffer`, or `ArrayBufferView`) into a `Uint8Array` view. */
+/** Converts any `AllowSharedBufferSource` (`ArrayBuffer`, `SharedArrayBuffer`, or `ArrayBufferView`) into a plain `Uint8Array` view. */
 export function toUint8Array(source: AllowSharedBufferSource): Uint8Array {
-  if (source instanceof Uint8Array) {
+  if (source instanceof Uint8Array && Object.getPrototypeOf(source) === Uint8Array.prototype) {
     return source;
   }
   if (ArrayBuffer.isView(source)) {
