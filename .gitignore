@@ -48,6 +48,9 @@ web_modules/
 # TypeScript cache
 *.tsbuildinfo
 
+# Copied during npm pack
+packages/*/CHANGELOG.md
+
 # Optional npm cache directory
 .npm
 
