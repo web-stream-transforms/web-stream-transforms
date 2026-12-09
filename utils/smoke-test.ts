@@ -10,6 +10,7 @@ const tscScript = resolve(rootDir, "node_modules", "typescript", "bin", "tsc");
 
 const packages = [
   "helpers",
+  "binary-helpers",
   "base-n",
 ];
 
@@ -92,6 +93,12 @@ import {
   TapTransformStream,
 } from "@web-stream-transforms/helpers";
 import {
+  BinaryChunkTransformStream,
+  BinaryDropTransformStream,
+  BinarySplitTransformStream,
+  BinaryTakeTransformStream,
+} from "@web-stream-transforms/binary-helpers";
+import {
   BaseNDecoderStream,
   BaseNEncoderStream,
   base32,
@@ -136,6 +143,15 @@ const helperOut = await Array.fromAsync(
 );
 assert.deepEqual(helperOut, [[20, 21], [50, 51]]);
 
+const binaryOut = await Array.fromAsync(
+  from([new Uint8Array([0, 1, 2, 10, 3, 4, 10, 99])])
+    .pipeThrough(new BinaryDropTransformStream(1))
+    .pipeThrough(new BinaryTakeTransformStream(6))
+    .pipeThrough(new BinaryChunkTransformStream(2))
+    .pipeThrough(new BinarySplitTransformStream(new Uint8Array([10]))),
+);
+assert.deepEqual(binaryOut, [new Uint8Array([1, 2]), new Uint8Array([3, 4])]);
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const encoded = (await Array.fromAsync(
@@ -158,6 +174,7 @@ console.log("ESM smoke test passed.");
     `const assert = require("node:assert/strict");
 const specifiers = [
   "@web-stream-transforms/helpers",
+  "@web-stream-transforms/binary-helpers",
   "@web-stream-transforms/base-n",
   "@web-stream-transforms/base-n/hex",
   "@web-stream-transforms/base-n/base32",
@@ -204,6 +221,12 @@ console.log("CJS require() smoke test passed.");
   TapTransformStream,
 } from "@web-stream-transforms/helpers";
 import {
+  BinaryChunkTransformStream,
+  BinaryDropTransformStream,
+  BinarySplitTransformStream,
+  BinaryTakeTransformStream,
+} from "@web-stream-transforms/binary-helpers";
+import {
   BaseNDecoderStream,
   BaseNEncoderStream,
   base32,
@@ -246,7 +269,12 @@ const scan = new ScanTransformStream((acc: number, x: number) => acc + x, 0);
 const tap = new TapTransformStream((_x: number) => {});
 const chunk = new ChunkTransformStream<number>(2);
 
-void [enc, dec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk];
+const binChunk = new BinaryChunkTransformStream(4);
+const binTake = new BinaryTakeTransformStream(8);
+const binDrop = new BinaryDropTransformStream(2);
+const binSplit = new BinarySplitTransformStream(new Uint8Array([10]));
+
+void [enc, dec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk, binChunk, binTake, binDrop, binSplit];
 `,
   );
   runNode([tscScript, "--noEmit", "-p", join(consumerDir, "tsconfig.json")], consumerDir);
