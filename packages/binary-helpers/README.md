@@ -49,7 +49,7 @@ All transforms accept any `AllowSharedBufferSource` (`Uint8Array`, `ArrayBufferV
 ## Stream Behavior Notes
 
 - **Backpressure**: Both `BinaryChunkTransformStream` and `BinarySplitTransformStream` enqueue all complete output chunks produced from a single input chunk before pulling the next input chunk. Backpressure applies between input chunks rather than per emitted output chunk.
-- **Buffering in `BinarySplitTransformStream`**: Incomplete records are buffered and concatenated across chunks until the delimiter arrives. For untrusted or large streams, set `maxChunkByteLength` to bound each emitted/buffered record (note that it does not cap temporary allocations from an oversized single input chunk or the combined size of multiple records enqueued from one input chunk).
+- **Buffering in `BinarySplitTransformStream`**: Incomplete records are buffered and concatenated across chunks until the delimiter arrives. A trailing delimiter terminates the final record without emitting an extra empty trailing chunk. For untrusted or large streams, set `maxChunkByteLength` to bound each emitted/buffered record (note that it does not cap temporary allocations from an oversized single input chunk or the combined size of multiple records enqueued from one input chunk).
 - **Buffer ownership & views**: Node.js `Buffer` inputs and other `ArrayBufferView` subclasses are normalized to plain `Uint8Array` views. `BinaryChunkTransformStream` and `BinarySplitTransformStream` copy emitted/retained slices (and the delimiter) so mutating the original input `Buffer` does not affect output, whereas `BinaryTakeTransformStream` and `BinaryDropTransformStream` emit zero-copy `Uint8Array` views over the input buffer.
 
 ## Development

@@ -47,6 +47,7 @@ const fields = textStream.pipeThrough(
 ## Stream Behavior Notes
 
 - **Backpressure**: `TextLineTransformStream` and `TextSplitTransformStream` enqueue all complete records produced from a single input chunk before pulling the next input chunk. Backpressure applies between input chunks rather than per emitted record.
+- **Trailing delimiters**: Both `TextLineTransformStream` and `TextSplitTransformStream` treat a trailing delimiter as terminating the final record rather than starting a new empty record (for example, `"a,b,"` split by `","` yields `["a", "b"]`, and `"one\ntwo\n"` yields `["one", "two"]`).
 - **Line endings & length limits**: `TextLineTransformStream` splits on `\n` and `\r\n` (standalone `\r` not followed by `\n` is preserved). `maxLineLength` and `maxChunkLength` measure UTF-16 code units (`string.length`) and bound each emitted/buffered record, rather than capping temporary strings created from an oversized single input chunk.
 
 ## Development
