@@ -54,25 +54,22 @@ jobs:
           ')
           failed=()
           for pkg in "${packages[@]}"; do
-            version=$(node -p "require('./packages/${pkg#*/}/package.json').version")
+            pkg_dir="packages/${pkg#*/}"
+            version=$(node -p "require('./${pkg_dir}/package.json').version")
             if npm view "${pkg}@${version}" version >/dev/null 2>&1; then
               echo "Skipping ${pkg}@${version} (already published)"
               continue
             fi
             if [ "$DRY_RUN" = "true" ]; then
               echo "Dry-run staging ${pkg}@${version}..."
-              if ! npm stage publish -w "$pkg" --provenance --dry-run; then
+              if ! (cd "$pkg_dir" && npm stage publish --provenance --dry-run); then
                 echo "::error::Failed to dry-run stage ${pkg}@${version}"
                 failed+=("${pkg}@${version}")
               fi
             else
               echo "Staging ${pkg}@${version}..."
-              if ! npm stage publish -w "$pkg" --provenance; then
-                if ! npm view "${pkg}" name >/dev/null 2>&1; then
-                  echo "::error::Failed to stage ${pkg}@${version}. ${pkg} does not exist on npm yet; run an initial publish and configure Trusted Publisher on npmjs.com first."
-                else
-                  echo "::error::Failed to stage ${pkg}@${version}"
-                fi
+              if ! (cd "$pkg_dir" && npm stage publish --provenance); then
+                echo "::error::Failed to stage ${pkg}@${version}"
                 failed+=("${pkg}@${version}")
               fi
             fi
