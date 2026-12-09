@@ -14,6 +14,8 @@ npm install
 npm run lint
 npm run typecheck
 npm run build
+npm test
+npm run test:smoke
 ```
 
-Packages live under `packages/*` and can be published independently.
+Packages live under `packages/*` and can be published independently (via GitHub Releases and `.github/workflows/publish.yml`).

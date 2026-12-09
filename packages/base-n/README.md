@@ -12,8 +12,8 @@ Composable, tree-shakeable Web Streams `TransformStream` codecs for **Base16 (He
 
 ## Requirements
 
-- Node.js 24 or newer for package tooling
-- A runtime with the Web Streams API (and Web Crypto API when using `base58({ check: true })`)
+- **Runtime**: Any JavaScript runtime with the Web Streams API (and Web Crypto API `crypto.subtle.digest` when using `base58({ check: true })`).
+- **Node.js**: Node.js 24 or newer is declared in `engines` for package tooling and native CommonJS `require()` support for ESM packages.
 
 ## Install
 
@@ -77,6 +77,15 @@ const ascii85 = byteStream.pipeThrough(new BaseNEncoderStream(base85({ delimiter
 | `base64()` | 3 bytes ↔ 4 chars | O(1) | `alphabet: "base64" \| "base64url" \| string`, `omitPadding`, `lastChunkHandling: "loose" \| "strict"`, `ignoreWhitespace` |
 | `base85()` | 4 bytes ↔ 5 chars | O(1) | `variant: "ascii85" \| "z85" \| "rfc1924"`, `delimiters` (`<~...~>`), `ignoreWhitespace` |
 | `base58()` | Whole message (or per-chunk in `mode: "record"`) | O(N) buffered up to `maxBytes` (O(1) in `mode: "record"`) | `alphabet: "bitcoin" \| "ripple" \| "flickr" \| string`, `check` (Base58Check), `maxBytes`, `ignoreWhitespace` |
+
+## Specifications & Decoding Semantics
+
+- **Base16 / Hex** (RFC 4648 §8): Case-insensitive decoding; configurable `lower` or `upper` encoding. Odd trailing hex digit throws `SyntaxError`.
+- **Base32** (RFC 4648 §6, §7 `base32hex`, Crockford Base32): Supports `omitPadding`, `caseInsensitive`, and `lastChunkHandling: "loose" | "strict"`. In `"strict"` mode, missing required padding or non-zero trailing pad bits throw `SyntaxError`.
+- **Base64 / Base64URL** (RFC 4648 §4, §5): Supports `omitPadding` and `lastChunkHandling: "loose" | "strict"`. In `"strict"` mode, unpadded tails or non-zero overflow bits throw `SyntaxError`.
+- **Base58 / Base58Check**: Presets for Bitcoin, Ripple, and Flickr alphabets. `check: true` appends/verifies a 4-byte double SHA-256 checksum (throwing `SyntaxError` on mismatch). Stream mode buffers up to `maxBytes` (default 1 MiB, throwing `RangeError` if exceeded); use `{ mode: "record" }` for O(1) per-chunk streaming.
+- **Base85**: Supports Adobe Ascii85 (`z` shorthand for 4 zero bytes, optional `<~...~>` delimiters), ZeroMQ Z85 (multiples of 4 bytes / 5 chars), and RFC 1924.
+- **Whitespace & Errors**: `ignoreWhitespace` skips ASCII whitespace (` `, `\t`, `\n`, `\f`, `\r`) during decoding. Malformed encoded input throws `SyntaxError`; invalid stream/codec options throw `RangeError`; non-`BufferSource` encoder inputs throw `TypeError`.
 
 ## Subpath Exports
 

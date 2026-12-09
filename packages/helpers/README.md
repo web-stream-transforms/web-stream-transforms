@@ -4,8 +4,8 @@ A small set of type-safe `TransformStream` classes for the Web Streams API. The 
 
 ## Requirements
 
-- Node.js 24 or newer for package tooling
-- A runtime with the Web Streams API
+- **Runtime**: Any JavaScript runtime with the Web Streams API (`TransformStream`, `ReadableStream`, `WritableStream`).
+- **Node.js**: Node.js 24 or newer is declared in `engines` for package tooling and native CommonJS `require()` support for ESM packages.
 
 ## Install
 
@@ -41,7 +41,13 @@ const result = source
 - `FlatMapTransformStream(mapper, options?)` maps each chunk to a synchronous or asynchronous iterable of chunks.
 - `ChunkTransformStream(size, options?)` groups input chunks into arrays of `size`. The last partial array is emitted by default; set `flushRemainder: false` to discard it.
 
-Counts must be non-negative safe integers. Chunk sizes must be positive safe integers. Transform options accept standard Web Streams queuing strategies for each side.
+Counts must be non-negative safe integers (`RangeError` otherwise). Chunk sizes must be positive safe integers (`RangeError` otherwise). Transform options accept standard Web Streams queuing strategies for each side.
+
+## Stream Behavior Notes
+
+- **`TakeTransformStream`**: Calls `controller.terminate()` as soon as `count` chunks have been forwarded (or immediately in `start()` when `count === 0`). When composed with `pipeThrough()`, terminating the transform cancels the upstream readable stream so no further chunks need to be produced.
+- **`FlatMapTransformStream`**: Awaits the mapper result and iterates with `for await`, enqueuing one chunk at a time so downstream backpressure propagates naturally through async iterables.
+- **`ChunkTransformStream`**: Emits buffered items in groups of `size`. Any remaining partial group is emitted on `flush()` by default (`flushRemainder: true`), or discarded when `flushRemainder: false`.
 
 ## Development
 
