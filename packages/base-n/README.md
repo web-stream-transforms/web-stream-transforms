@@ -100,6 +100,17 @@ Individual codec factories can also be imported directly via subpaths:
 - `@web-stream-transforms/base-n/base64`
 - `@web-stream-transforms/base-n/base85`
 
+## See Also
+
+- [RFC 4648 — The Base16, Base32, and Base64 Data Encodings](https://www.rfc-editor.org/rfc/rfc4648.html) (Base16 / Hex, Base32, `base32hex`, Base64, Base64URL)
+- [Crockford's Base32 Encoding](https://www.crockford.com/base32.html)
+- [IETF `draft-msporny-base58` — The Base58 Encoding Scheme](https://datatracker.ietf.org/doc/html/draft-msporny-base58)
+- [Bitcoin Wiki — Base58Check encoding](https://en.bitcoin.it/wiki/Base58Check_encoding)
+- [ZeroMQ RFC 32 — Z85 (ZeroMQ Base-85 Encoding Algorithm)](https://rfc.zeromq.org/spec/32/)
+- [RFC 1924 — A Compact Representation of IPv6 Addresses](https://www.rfc-editor.org/rfc/rfc1924.html) (alphabet reference for `variant: "rfc1924"`; 4-byte block encoding matches Python's [`base64.b85encode`](https://docs.python.org/3/library/base64.html#base64.b85encode))
+- [WHATWG Streams Standard](https://streams.spec.whatwg.org/)
+- [W3C Web Cryptography API](https://www.w3.org/TR/WebCryptoAPI/)
+
 ## Development
 
 ```sh
