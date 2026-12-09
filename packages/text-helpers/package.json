@@ -1,0 +1,57 @@
+{
+  "name": "@web-stream-transforms/text-helpers",
+  "version": "0.1.0",
+  "description": "Text TransformStream helpers for line splitting, delimiter splitting, and streaming joining on the Web Streams API",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=24"
+  },
+  "keywords": [
+    "web-streams",
+    "streams",
+    "transformstream",
+    "text",
+    "string",
+    "lines",
+    "ndjson",
+    "split",
+    "join",
+    "delimiter"
+  ],
+  "license": "MIT",
+  "author": "juners",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/web-stream-transforms/web-stream-transforms.git",
+    "directory": "packages/text-helpers"
+  },
+  "homepage": "https://github.com/web-stream-transforms/web-stream-transforms/tree/main/packages/text-helpers#readme",
+  "bugs": {
+    "url": "https://github.com/web-stream-transforms/web-stream-transforms/issues"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc --build tsconfig.build.json --force",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "clean": "node -e \"const fs = require('node:fs'); fs.rmSync('dist', { recursive: true, force: true }); fs.rmSync('tsconfig.build.tsbuildinfo', { force: true });\"",
+    "prepack": "node -e \"require('node:fs').cpSync('../../CHANGELOG.md', 'CHANGELOG.md')\"",
+    "postpack": "node -e \"require('node:fs').rmSync('CHANGELOG.md', { force: true })\""
+  }
+}

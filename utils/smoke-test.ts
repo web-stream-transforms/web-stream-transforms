@@ -11,6 +11,7 @@ const tscScript = resolve(rootDir, "node_modules", "typescript", "bin", "tsc");
 const packages = [
   "helpers",
   "binary-helpers",
+  "text-helpers",
   "base-n",
 ];
 
@@ -99,6 +100,11 @@ import {
   BinaryTakeTransformStream,
 } from "@web-stream-transforms/binary-helpers";
 import {
+  TextJoinTransformStream,
+  TextLineTransformStream,
+  TextSplitTransformStream,
+} from "@web-stream-transforms/text-helpers";
+import {
   BaseNDecoderStream,
   BaseNEncoderStream,
   base32,
@@ -172,6 +178,14 @@ assert.deepEqual(bufFirst.value, new Uint8Array([0x61, 0x62]));
 assert.deepEqual(bufSecond.value, new Uint8Array([0x63, 0x64]));
 await bufReader.cancel();
 
+const textOut = await Array.fromAsync(
+  from(["a,b\\r", "\\nc,d\\n"])
+    .pipeThrough(new TextLineTransformStream())
+    .pipeThrough(new TextJoinTransformStream(","))
+    .pipeThrough(new TextSplitTransformStream(",")),
+);
+assert.deepEqual(textOut, ["a", "b", "c", "d"]);
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const encoded = (await Array.fromAsync(
@@ -195,6 +209,7 @@ console.log("ESM smoke test passed.");
 const specifiers = [
   "@web-stream-transforms/helpers",
   "@web-stream-transforms/binary-helpers",
+  "@web-stream-transforms/text-helpers",
   "@web-stream-transforms/base-n",
   "@web-stream-transforms/base-n/hex",
   "@web-stream-transforms/base-n/base32",
@@ -247,6 +262,11 @@ import {
   BinaryTakeTransformStream,
 } from "@web-stream-transforms/binary-helpers";
 import {
+  TextJoinTransformStream,
+  TextLineTransformStream,
+  TextSplitTransformStream,
+} from "@web-stream-transforms/text-helpers";
+import {
   BaseNDecoderStream,
   BaseNEncoderStream,
   base32,
@@ -293,8 +313,11 @@ const binChunk = new BinaryChunkTransformStream(4);
 const binTake = new BinaryTakeTransformStream(8);
 const binDrop = new BinaryDropTransformStream(2);
 const binSplit = new BinarySplitTransformStream(new Uint8Array([10]));
+const textLine = new TextLineTransformStream();
+const textSplit = new TextSplitTransformStream(",");
+const textJoin = new TextJoinTransformStream(",");
 
-void [enc, dec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk, binChunk, binTake, binDrop, binSplit];
+void [enc, dec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk, binChunk, binTake, binDrop, binSplit, textLine, textSplit, textJoin];
 `,
   );
   runNode([tscScript, "--noEmit", "-p", join(consumerDir, "tsconfig.json")], consumerDir);

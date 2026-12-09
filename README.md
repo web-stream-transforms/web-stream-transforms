@@ -6,6 +6,7 @@ A monorepo of small, composable utilities for the Web Streams API.
 
 - [`@web-stream-transforms/helpers`](./packages/helpers) — generic `TransformStream` utilities such as mapping, filtering, taking, dropping, flat-mapping, scanning, tapping, and chunking.
 - [`@web-stream-transforms/binary-helpers`](./packages/binary-helpers) — binary `TransformStream` utilities for fixed-byte-length chunking, byte slicing (`take` / `drop`), and delimiter-based record splitting.
+- [`@web-stream-transforms/text-helpers`](./packages/text-helpers) — text `TransformStream` utilities for LF/CRLF line splitting, delimiter splitting, and O(1) streaming joining.
 - [`@web-stream-transforms/base-n`](./packages/base-n) — pluggable `TransformStream` codecs for Base16 (Hex), Base32, Base58 / Base58Check, Base64 / Base64URL, and Base85.
 
 ## Development
