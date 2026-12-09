@@ -43,3 +43,11 @@ export class BinaryTakeTransformStream<Input extends AllowSharedBufferSource = U
     }, options.writableStrategy, options.readableStrategy);
   }
 }
+
+/** Shorthand factory for {@link BinaryTakeTransformStream}. */
+export function take<Input extends AllowSharedBufferSource = Uint8Array>(
+  byteLength: number,
+  options?: TransformStreamOptions<Input, Uint8Array>,
+): BinaryTakeTransformStream<Input> {
+  return new BinaryTakeTransformStream(byteLength, options);
+}

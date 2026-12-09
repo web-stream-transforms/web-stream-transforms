@@ -26,3 +26,11 @@ export class DropTransformStream<Chunk> extends TransformStream<Chunk, Chunk> {
     }, options.writableStrategy, options.readableStrategy);
   }
 }
+
+/** Shorthand factory for {@link DropTransformStream}. */
+export function drop<Chunk>(
+  count: number,
+  options?: TransformStreamOptions<Chunk, Chunk>,
+): DropTransformStream<Chunk> {
+  return new DropTransformStream(count, options);
+}

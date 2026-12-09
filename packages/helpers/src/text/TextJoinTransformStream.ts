@@ -43,3 +43,11 @@ export class TextJoinTransformStream extends TransformStream<string, string> {
     }, options.writableStrategy, options.readableStrategy);
   }
 }
+
+/** Shorthand factory for {@link TextJoinTransformStream}. */
+export function join(
+  separator: string,
+  options?: TextJoinTransformStreamOptions,
+): TextJoinTransformStream {
+  return new TextJoinTransformStream(separator, options);
+}

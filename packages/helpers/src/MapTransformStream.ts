@@ -19,3 +19,11 @@ export class MapTransformStream<Input, Output> extends TransformStream<Input, Ou
     }, options.writableStrategy, options.readableStrategy);
   }
 }
+
+/** Shorthand factory for {@link MapTransformStream}. */
+export function map<Input, Output>(
+  mapper: (chunk: Input) => Output | PromiseLike<Output>,
+  options?: TransformStreamOptions<Input, Output>,
+): MapTransformStream<Input, Output> {
+  return new MapTransformStream(mapper, options);
+}

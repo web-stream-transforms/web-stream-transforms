@@ -37,3 +37,11 @@ export class ChunkTransformStream<Chunk> extends TransformStream<Chunk, Chunk[]>
     }, options.writableStrategy, options.readableStrategy);
   }
 }
+
+/** Shorthand factory for {@link ChunkTransformStream}. */
+export function chunk<Chunk>(
+  size: number,
+  options?: ChunkTransformStreamOptions<Chunk>,
+): ChunkTransformStream<Chunk> {
+  return new ChunkTransformStream(size, options);
+}

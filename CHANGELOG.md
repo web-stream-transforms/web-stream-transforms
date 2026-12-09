@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Added shorthand factory functions to `@web-stream-transforms/helpers` (`map`, `filter`, `take`, `takeWhile`, `drop`, `dropWhile`, `flatMap`, `scan`, `tap`, `chunk`), `@web-stream-transforms/helpers/binary` (`chunk`, `take`, `drop`, `split`), and `@web-stream-transforms/helpers/text` (`line`, `split`, `join`).
+
 ## [1.0.0] - 2026-12-09
 
 ### Added

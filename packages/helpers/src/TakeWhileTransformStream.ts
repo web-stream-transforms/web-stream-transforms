@@ -24,3 +24,11 @@ export class TakeWhileTransformStream<Chunk> extends TransformStream<Chunk, Chun
     }, options.writableStrategy, options.readableStrategy);
   }
 }
+
+/** Shorthand factory for {@link TakeWhileTransformStream}. */
+export function takeWhile<Chunk>(
+  predicate: (chunk: Chunk) => boolean | PromiseLike<boolean>,
+  options?: TransformStreamOptions<Chunk, Chunk>,
+): TakeWhileTransformStream<Chunk> {
+  return new TakeWhileTransformStream(predicate, options);
+}

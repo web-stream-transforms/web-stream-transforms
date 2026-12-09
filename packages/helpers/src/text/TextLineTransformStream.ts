@@ -73,3 +73,8 @@ export class TextLineTransformStream extends TransformStream<string, string> {
     }, options.writableStrategy, options.readableStrategy);
   }
 }
+
+/** Shorthand factory for {@link TextLineTransformStream}. */
+export function line(options?: TextLineTransformStreamOptions): TextLineTransformStream {
+  return new TextLineTransformStream(options);
+}

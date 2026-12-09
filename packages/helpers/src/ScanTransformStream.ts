@@ -23,3 +23,12 @@ export class ScanTransformStream<Input, Output> extends TransformStream<Input, O
     }, options.writableStrategy, options.readableStrategy);
   }
 }
+
+/** Shorthand factory for {@link ScanTransformStream}. */
+export function scan<Input, Output>(
+  reducer: (accumulator: Output, chunk: Input) => Output | PromiseLike<Output>,
+  initialValue: Output,
+  options?: TransformStreamOptions<Input, Output>,
+): ScanTransformStream<Input, Output> {
+  return new ScanTransformStream(reducer, initialValue, options);
+}

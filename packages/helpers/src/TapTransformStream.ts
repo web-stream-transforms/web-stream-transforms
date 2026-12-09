@@ -20,3 +20,11 @@ export class TapTransformStream<Chunk> extends TransformStream<Chunk, Chunk> {
     }, options.writableStrategy, options.readableStrategy);
   }
 }
+
+/** Shorthand factory for {@link TapTransformStream}. */
+export function tap<Chunk>(
+  observer: (chunk: Chunk) => void | PromiseLike<void>,
+  options?: TransformStreamOptions<Chunk, Chunk>,
+): TapTransformStream<Chunk> {
+  return new TapTransformStream(observer, options);
+}

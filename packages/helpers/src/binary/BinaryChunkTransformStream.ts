@@ -63,3 +63,11 @@ export class BinaryChunkTransformStream<Input extends AllowSharedBufferSource = 
     }, options.writableStrategy, options.readableStrategy);
   }
 }
+
+/** Shorthand factory for {@link BinaryChunkTransformStream}. */
+export function chunk<Input extends AllowSharedBufferSource = Uint8Array>(
+  byteLength: number,
+  options?: BinaryChunkTransformStreamOptions<Input>,
+): BinaryChunkTransformStream<Input> {
+  return new BinaryChunkTransformStream(byteLength, options);
+}
