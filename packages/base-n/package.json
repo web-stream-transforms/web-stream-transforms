@@ -1,6 +1,6 @@
 {
   "name": "@web-stream-transforms/base-n",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Composable Web Streams TransformStreams for Base16 (Hex), Base32, Base58, Base64, and Base85 encoding and decoding",
   "publishConfig": {
     "access": "public"

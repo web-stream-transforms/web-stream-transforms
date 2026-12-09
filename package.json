@@ -1,7 +1,7 @@
 {
   "name": "web-stream-transforms",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Composable Web Streams transforms and related utilities",
   "type": "module",
   "workspaces": [
