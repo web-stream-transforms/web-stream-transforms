@@ -2,21 +2,35 @@
   "name": "@web-stream-transforms/helpers",
   "version": "0.1.0",
   "description": "Generic TransformStream helpers for the Web Streams API",
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
     "node": ">=24"
   },
+  "keywords": [
+    "web-streams",
+    "streams",
+    "transformstream",
+    "map",
+    "filter",
+    "flatmap",
+    "take",
+    "drop",
+    "chunk"
+  ],
   "license": "MIT",
   "author": "juners",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/juner/stream-transforms.git",
+    "url": "git+https://github.com/web-stream-transforms/web-stream-transforms.git",
     "directory": "packages/helpers"
   },
-  "homepage": "https://github.com/juner/stream-transforms/tree/main/packages/helpers#readme",
+  "homepage": "https://github.com/web-stream-transforms/web-stream-transforms/tree/main/packages/helpers#readme",
   "bugs": {
-    "url": "https://github.com/juner/stream-transforms/issues"
+    "url": "https://github.com/web-stream-transforms/web-stream-transforms/issues"
   },
   "files": [
     "dist",

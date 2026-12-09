@@ -2,21 +2,39 @@
   "name": "@web-stream-transforms/base-n",
   "version": "0.1.0",
   "description": "Composable Web Streams TransformStreams for Base16 (Hex), Base32, Base58, Base64, and Base85 encoding and decoding",
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
     "node": ">=24"
   },
+  "keywords": [
+    "web-streams",
+    "streams",
+    "transformstream",
+    "base64",
+    "base64url",
+    "base32",
+    "base58",
+    "base58check",
+    "base85",
+    "ascii85",
+    "z85",
+    "hex",
+    "base16"
+  ],
   "license": "MIT",
   "author": "juners",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/juner/stream-transforms.git",
+    "url": "git+https://github.com/web-stream-transforms/web-stream-transforms.git",
     "directory": "packages/base-n"
   },
-  "homepage": "https://github.com/juner/stream-transforms/tree/main/packages/base-n#readme",
+  "homepage": "https://github.com/web-stream-transforms/web-stream-transforms/tree/main/packages/base-n#readme",
   "bugs": {
-    "url": "https://github.com/juner/stream-transforms/issues"
+    "url": "https://github.com/web-stream-transforms/web-stream-transforms/issues"
   },
   "files": [
     "dist",

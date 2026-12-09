@@ -10,11 +10,25 @@
   "scripts": {
     "test:watch": "vitest watch --coverage",
     "test": "vitest run --coverage --coverage.reporter=cobertura --coverage.reporter=text",
+    "test:smoke": "node utils/smoke-test.ts",
     "lint": "eslint --flag unstable_native_nodejs_ts_config",
     "typecheck": "tsc --noEmit && npm run typecheck --workspaces",
     "build": "npm run build --workspaces",
     "clean": "npm run clean --workspaces"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/web-stream-transforms/web-stream-transforms.git"
+  },
+  "author": "juners",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "bugs": {
+    "url": "https://github.com/web-stream-transforms/web-stream-transforms/issues"
+  },
+  "homepage": "https://github.com/web-stream-transforms/web-stream-transforms#readme",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@eslint/json": "^2.1.1",
