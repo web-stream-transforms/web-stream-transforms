@@ -75,8 +75,8 @@ The root `encode()` / `decode()` factories are shorthand for the two stream clas
 ```ts
 import { base64, decode, encode } from "@web-stream-transforms/base-n";
 
-const encoded2 = byteStream.pipeThrough(encode(base64(), { lineLength: 64 }));
-const decoded2 = byteStream.pipeThrough(decode(base64(), { mode: "record" }));
+const shorthandEncoded = byteStream.pipeThrough(encode(base64(), { lineLength: 64 }));
+const shorthandDecoded = byteStream.pipeThrough(decode<Uint8Array>(base64(), { mode: "record" }));
 ```
 
 Each codec subpath also provides `encode()` / `decode()` that take codec options and stream options together in one call, so you do not need to remember which option belongs to which factory:
@@ -86,8 +86,8 @@ import { decode, encode } from "@web-stream-transforms/base-n/base64";
 
 // `omitPadding` is a codec option and `lineLength` is a stream option,
 // merged into a single options object here.
-const encoded3 = byteStream.pipeThrough(encode({ omitPadding: true, lineLength: 64 }));
-const decoded3 = byteStream.pipeThrough(decode({ mode: "record" }));
+const codecEncoded = byteStream.pipeThrough(encode({ omitPadding: true, lineLength: 64 }));
+const codecDecoded = byteStream.pipeThrough(decode<Uint8Array>({ mode: "record" }));
 ```
 
 ## Codecs
