@@ -124,5 +124,21 @@ describe("base58 / base58check codec", () => {
       decodedParts.push(part);
     }
     expect(decodedParts).toEqual(records);
+
+    const viewEncoded: string[] = [];
+    for await (const part of streamFrom([new DataView(textEncoder.encode("foo").buffer)]).pipeThrough(
+      base58Encode<DataView>(),
+    )) {
+      viewEncoded.push(part);
+    }
+    expect(viewEncoded.join("")).toBe(await encode(base58(), textEncoder.encode("foo")));
+
+    const byteDecoded: Uint8Array[] = [];
+    for await (const part of streamFrom([textEncoder.encode(viewEncoded.join(""))]).pipeThrough(
+      base58Decode<Uint8Array>(),
+    )) {
+      byteDecoded.push(part);
+    }
+    expect(byteDecoded).toEqual([textEncoder.encode("foo")]);
   });
 });

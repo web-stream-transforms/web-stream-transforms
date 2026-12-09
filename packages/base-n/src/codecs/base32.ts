@@ -50,10 +50,12 @@ export interface Base32CodecOptions {
 }
 
 /** Combined codec and encoder stream options for the Base32 `encode()` shorthand. */
-export interface Base32EncodeOptions extends Base32CodecOptions, BaseNEncoderStreamOptions {}
+export interface Base32EncodeOptions<Input extends AllowSharedBufferSource = Uint8Array>
+  extends Base32CodecOptions, BaseNEncoderStreamOptions<Input> {}
 
 /** Combined codec and decoder stream options for the Base32 `decode()` shorthand. */
-export interface Base32DecodeOptions extends Base32CodecOptions, BaseNDecoderStreamOptions {}
+export interface Base32DecodeOptions<Input extends string | AllowSharedBufferSource = string>
+  extends Base32CodecOptions, BaseNDecoderStreamOptions<Input> {}
 
 function buildBase32Lookup(alphabet: string, isCrockford: boolean, caseInsensitive: boolean): Int16Array {
   const lookup = validateAsciiAlphabet(alphabet, 32, "Base32", "=");
@@ -362,11 +364,15 @@ export function base32(options: Base32CodecOptions = {}): BaseNCodec {
 }
 
 /** Shorthand for `new BaseNEncoderStream(base32(options), options)`. */
-export function encode(options: Base32EncodeOptions = {}): BaseNEncoderStream {
+export function encode<Input extends AllowSharedBufferSource = Uint8Array>(
+  options: Base32EncodeOptions<Input> = {},
+): BaseNEncoderStream<Input> {
   return new BaseNEncoderStream(base32(options), options);
 }
 
 /** Shorthand for `new BaseNDecoderStream(base32(options), options)`. */
-export function decode(options: Base32DecodeOptions = {}): BaseNDecoderStream {
+export function decode<Input extends string | AllowSharedBufferSource = string>(
+  options: Base32DecodeOptions<Input> = {},
+): BaseNDecoderStream<Input> {
   return new BaseNDecoderStream(base32(options), options);
 }

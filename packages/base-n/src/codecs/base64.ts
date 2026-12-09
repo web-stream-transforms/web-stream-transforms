@@ -46,10 +46,12 @@ export interface Base64CodecOptions {
 }
 
 /** Combined codec and encoder stream options for the Base64 `encode()` shorthand. */
-export interface Base64EncodeOptions extends Base64CodecOptions, BaseNEncoderStreamOptions {}
+export interface Base64EncodeOptions<Input extends AllowSharedBufferSource = Uint8Array>
+  extends Base64CodecOptions, BaseNEncoderStreamOptions<Input> {}
 
 /** Combined codec and decoder stream options for the Base64 `decode()` shorthand. */
-export interface Base64DecodeOptions extends Base64CodecOptions, BaseNDecoderStreamOptions {}
+export interface Base64DecodeOptions<Input extends string | AllowSharedBufferSource = string>
+  extends Base64CodecOptions, BaseNDecoderStreamOptions<Input> {}
 
 function resolveBase64Alphabet(option: Base64AlphabetPreset | (string & {}) | undefined): string {
   if (option === undefined || option === "base64") {
@@ -261,11 +263,15 @@ export function base64(options: Base64CodecOptions = {}): BaseNCodec {
 }
 
 /** Shorthand for `new BaseNEncoderStream(base64(options), options)`. */
-export function encode(options: Base64EncodeOptions = {}): BaseNEncoderStream {
+export function encode<Input extends AllowSharedBufferSource = Uint8Array>(
+  options: Base64EncodeOptions<Input> = {},
+): BaseNEncoderStream<Input> {
   return new BaseNEncoderStream(base64(options), options);
 }
 
 /** Shorthand for `new BaseNDecoderStream(base64(options), options)`. */
-export function decode(options: Base64DecodeOptions = {}): BaseNDecoderStream {
+export function decode<Input extends string | AllowSharedBufferSource = string>(
+  options: Base64DecodeOptions<Input> = {},
+): BaseNDecoderStream<Input> {
   return new BaseNDecoderStream(base64(options), options);
 }

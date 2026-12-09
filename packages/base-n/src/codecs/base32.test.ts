@@ -158,5 +158,19 @@ describe("base32 codec", () => {
       decodedParts.push(part);
     }
     expect(decodedParts).toEqual([textEncoder.encode("foo"), textEncoder.encode("foob")]);
+
+    const viewEncoded: string[] = [];
+    for await (const part of streamFrom([new DataView(textEncoder.encode("foo").buffer)]).pipeThrough(
+      base32Encode<DataView>(),
+    )) {
+      viewEncoded.push(part);
+    }
+    expect(viewEncoded.join("")).toBe("MZXW6===");
+
+    const byteDecoded: Uint8Array[] = [];
+    for await (const part of streamFrom([textEncoder.encode("MZXW6===")]).pipeThrough(base32Decode<Uint8Array>())) {
+      byteDecoded.push(part);
+    }
+    expect(byteDecoded).toEqual([textEncoder.encode("foo")]);
   });
 });

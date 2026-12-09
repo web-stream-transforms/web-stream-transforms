@@ -21,10 +21,12 @@ export interface HexCodecOptions {
 }
 
 /** Combined codec and encoder stream options for the Hex `encode()` shorthand. */
-export interface HexEncodeOptions extends HexCodecOptions, BaseNEncoderStreamOptions {}
+export interface HexEncodeOptions<Input extends AllowSharedBufferSource = Uint8Array>
+  extends HexCodecOptions, BaseNEncoderStreamOptions<Input> {}
 
 /** Combined codec and decoder stream options for the Hex `decode()` shorthand. */
-export interface HexDecodeOptions extends HexCodecOptions, BaseNDecoderStreamOptions {}
+export interface HexDecodeOptions<Input extends string | AllowSharedBufferSource = string>
+  extends HexCodecOptions, BaseNDecoderStreamOptions<Input> {}
 
 const LOWER_TABLE: readonly string[] = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
 const UPPER_TABLE: readonly string[] = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0").toUpperCase());
@@ -122,11 +124,15 @@ export function hex(options: HexCodecOptions = {}): BaseNCodec {
 export const base16 = hex;
 
 /** Shorthand for `new BaseNEncoderStream(hex(options), options)`. */
-export function encode(options: HexEncodeOptions = {}): BaseNEncoderStream {
+export function encode<Input extends AllowSharedBufferSource = Uint8Array>(
+  options: HexEncodeOptions<Input> = {},
+): BaseNEncoderStream<Input> {
   return new BaseNEncoderStream(hex(options), options);
 }
 
 /** Shorthand for `new BaseNDecoderStream(hex(options), options)`. */
-export function decode(options: HexDecodeOptions = {}): BaseNDecoderStream {
+export function decode<Input extends string | AllowSharedBufferSource = string>(
+  options: HexDecodeOptions<Input> = {},
+): BaseNDecoderStream<Input> {
   return new BaseNDecoderStream(hex(options), options);
 }

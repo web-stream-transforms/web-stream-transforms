@@ -322,6 +322,8 @@ const shorthandDec = decode(codecs[0]!, { mode: "record" });
 const base64EncodeOptions: Base64EncodeOptions = { omitPadding: true, lineLength: 64 };
 const subShorthandEnc = subBase64Encode(base64EncodeOptions);
 const subShorthandDec = subBase64Decode({ mode: "record" });
+const subShorthandViewEnc = subBase64Encode<DataView>({ omitPadding: true });
+const subShorthandBytesDec = subBase64Decode<Uint8Array>({ mode: "record" });
 const map = new MapTransformStream((x: number) => String(x));
 const asyncMap = new MapTransformStream(async (x: number) => Promise.resolve(String(x)));
 const filter = new FilterTransformStream((x: number) => x > 0);
@@ -342,7 +344,7 @@ const textLine = new TextLineTransformStream();
 const textSplit = new TextSplitTransformStream(",");
 const textJoin = new TextJoinTransformStream(",");
 
-void [enc, dec, shorthandEnc, shorthandDec, subShorthandEnc, subShorthandDec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk, binChunk, binTake, binDrop, binSplit, textLine, textSplit, textJoin];
+void [enc, dec, shorthandEnc, shorthandDec, subShorthandEnc, subShorthandDec, subShorthandViewEnc, subShorthandBytesDec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk, binChunk, binTake, binDrop, binSplit, textLine, textSplit, textJoin];
 `,
   );
   runNode([tscScript, "--noEmit", "-p", join(consumerDir, "tsconfig.json")], consumerDir);

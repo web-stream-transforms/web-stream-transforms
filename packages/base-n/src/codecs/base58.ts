@@ -51,10 +51,12 @@ export interface Base58CodecOptions {
 }
 
 /** Combined codec and encoder stream options for the Base58 `encode()` shorthand. */
-export interface Base58EncodeOptions extends Base58CodecOptions, BaseNEncoderStreamOptions {}
+export interface Base58EncodeOptions<Input extends AllowSharedBufferSource = Uint8Array>
+  extends Base58CodecOptions, BaseNEncoderStreamOptions<Input> {}
 
 /** Combined codec and decoder stream options for the Base58 `decode()` shorthand. */
-export interface Base58DecodeOptions extends Base58CodecOptions, BaseNDecoderStreamOptions {}
+export interface Base58DecodeOptions<Input extends string | AllowSharedBufferSource = string>
+  extends Base58CodecOptions, BaseNDecoderStreamOptions<Input> {}
 
 function resolveBase58Alphabet(option: Base58AlphabetPreset | (string & {}) | undefined): string {
   if (option === undefined || option === "bitcoin") {
@@ -263,11 +265,15 @@ export function base58(options: Base58CodecOptions = {}): BaseNCodec {
 }
 
 /** Shorthand for `new BaseNEncoderStream(base58(options), options)`. */
-export function encode(options: Base58EncodeOptions = {}): BaseNEncoderStream {
+export function encode<Input extends AllowSharedBufferSource = Uint8Array>(
+  options: Base58EncodeOptions<Input> = {},
+): BaseNEncoderStream<Input> {
   return new BaseNEncoderStream(base58(options), options);
 }
 
 /** Shorthand for `new BaseNDecoderStream(base58(options), options)`. */
-export function decode(options: Base58DecodeOptions = {}): BaseNDecoderStream {
+export function decode<Input extends string | AllowSharedBufferSource = string>(
+  options: Base58DecodeOptions<Input> = {},
+): BaseNDecoderStream<Input> {
   return new BaseNDecoderStream(base58(options), options);
 }

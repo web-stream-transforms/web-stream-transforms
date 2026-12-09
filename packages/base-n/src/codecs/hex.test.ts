@@ -120,5 +120,19 @@ describe("hex / base16 codec", () => {
       decodedParts.push(part);
     }
     expect(decodedParts).toEqual([textEncoder.encode("fo"), textEncoder.encode("ob")]);
+
+    const viewEncoded: string[] = [];
+    for await (const part of streamFrom([new DataView(textEncoder.encode("foo").buffer)]).pipeThrough(
+      hexEncode<DataView>({ case: "upper" }),
+    )) {
+      viewEncoded.push(part);
+    }
+    expect(viewEncoded.join("")).toBe("666F6F");
+
+    const byteDecoded: Uint8Array[] = [];
+    for await (const part of streamFrom([textEncoder.encode("666F6F")]).pipeThrough(hexDecode<Uint8Array>())) {
+      byteDecoded.push(part);
+    }
+    expect(byteDecoded).toEqual([textEncoder.encode("foo")]);
   });
 });

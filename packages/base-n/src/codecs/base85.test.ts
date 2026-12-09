@@ -135,5 +135,21 @@ describe("base85 codec", () => {
       decodedParts.push(part);
     }
     expect(decodedParts).toEqual([bytes]);
+
+    const viewEncoded: string[] = [];
+    for await (const part of streamFrom([new DataView(textEncoder.encode("test").buffer)]).pipeThrough(
+      base85Encode<DataView>({ variant: "z85" }),
+    )) {
+      viewEncoded.push(part);
+    }
+    expect(viewEncoded.join("")).toHaveLength(5);
+
+    const byteDecoded: Uint8Array[] = [];
+    for await (const part of streamFrom([textEncoder.encode(viewEncoded.join(""))]).pipeThrough(
+      base85Decode<Uint8Array>({ variant: "z85" }),
+    )) {
+      byteDecoded.push(part);
+    }
+    expect(byteDecoded).toEqual([bytes]);
   });
 });
