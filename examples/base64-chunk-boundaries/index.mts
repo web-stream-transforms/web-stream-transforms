@@ -7,13 +7,14 @@ let nextCharacter = 0;
 // Simulate a response body that delivers one character at a time over the network.
 const responseBody = new ReadableStream<string>({
   async pull(controller) {
-    if (nextCharacter === encoded.length) {
+    const character = encoded[nextCharacter];
+    if (character === undefined) {
       controller.close();
       return;
     }
 
-    await new Promise((resolve) => setTimeout(resolve, chunkDelayMs));
-    controller.enqueue(encoded[nextCharacter]!);
+    await new Promise(resolve => setTimeout(resolve, chunkDelayMs));
+    controller.enqueue(character);
     nextCharacter += 1;
   },
 });
