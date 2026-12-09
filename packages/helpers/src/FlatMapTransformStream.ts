@@ -9,7 +9,7 @@ export class FlatMapTransformStream<Input, Output> extends TransformStream<Input
    * @param options Optional queuing strategies for both sides of the transform.
    */
   constructor(
-    mapper: (chunk: Input) => Iterable<Output> | AsyncIterable<Output> | Promise<Iterable<Output> | AsyncIterable<Output>>,
+    mapper: (chunk: Input) => Iterable<Output> | AsyncIterable<Output> | PromiseLike<Iterable<Output> | AsyncIterable<Output>>,
     options: TransformStreamOptions<Input, Output> = {},
   ) {
     super({

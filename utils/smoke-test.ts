@@ -82,10 +82,14 @@ try {
 import {
   ChunkTransformStream,
   DropTransformStream,
+  DropWhileTransformStream,
   FilterTransformStream,
   FlatMapTransformStream,
   MapTransformStream,
+  ScanTransformStream,
   TakeTransformStream,
+  TakeWhileTransformStream,
+  TapTransformStream,
 } from "@web-stream-transforms/helpers";
 import {
   BaseNDecoderStream,
@@ -121,12 +125,16 @@ const helperOut = await Array.fromAsync(
   from([-1, 0, 1, 2, 3, 4])
     .pipeThrough(new FilterTransformStream(v => v > 0))
     .pipeThrough(new DropTransformStream(1))
+    .pipeThrough(new DropWhileTransformStream(v => v < 2))
+    .pipeThrough(new TapTransformStream(() => {}))
     .pipeThrough(new MapTransformStream(v => v * 10))
+    .pipeThrough(new ScanTransformStream((acc, v) => acc + v, 0))
     .pipeThrough(new FlatMapTransformStream(v => [v, v + 1]))
+    .pipeThrough(new TakeWhileTransformStream(v => v < 100))
     .pipeThrough(new TakeTransformStream(4))
     .pipeThrough(new ChunkTransformStream(2)),
 );
-assert.deepEqual(helperOut, [[20, 21], [30, 31]]);
+assert.deepEqual(helperOut, [[20, 21], [50, 51]]);
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -186,10 +194,14 @@ console.log("CJS require() smoke test passed.");
     `import {
   ChunkTransformStream,
   DropTransformStream,
+  DropWhileTransformStream,
   FilterTransformStream,
   FlatMapTransformStream,
   MapTransformStream,
+  ScanTransformStream,
   TakeTransformStream,
+  TakeWhileTransformStream,
+  TapTransformStream,
 } from "@web-stream-transforms/helpers";
 import {
   BaseNDecoderStream,
@@ -223,13 +235,18 @@ const codecs: BaseNCodec[] = [
 const enc = new BaseNEncoderStream(codecs[0]!);
 const dec = new BaseNDecoderStream(codecs[0]!);
 const map = new MapTransformStream((x: number) => String(x));
+const asyncMap = new MapTransformStream(async (x: number) => Promise.resolve(String(x)));
 const filter = new FilterTransformStream((x: number) => x > 0);
 const take = new TakeTransformStream<number>(2);
+const takeWhile = new TakeWhileTransformStream((x: number) => x < 10);
 const drop = new DropTransformStream<number>(1);
+const dropWhile = new DropWhileTransformStream((x: number) => x < 2);
 const flatMap = new FlatMapTransformStream((x: number) => [x, x]);
+const scan = new ScanTransformStream((acc: number, x: number) => acc + x, 0);
+const tap = new TapTransformStream((_x: number) => {});
 const chunk = new ChunkTransformStream<number>(2);
 
-void [enc, dec, map, filter, take, drop, flatMap, chunk];
+void [enc, dec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk];
 `,
   );
   runNode([tscScript, "--noEmit", "-p", join(consumerDir, "tsconfig.json")], consumerDir);

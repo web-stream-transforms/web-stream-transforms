@@ -21,10 +21,15 @@ async function collect<T>(stream: ReadableStream<T>): Promise<T[]> {
 }
 
 describe("FilterTransformStream", () => {
-  it("forwards only chunks matching the predicate", async () => {
-    const result = await collect(
+  it("forwards only chunks matching sync and async predicates", async () => {
+    const syncResult = await collect(
       streamFrom([-1, 0, 1, 2, 3]).pipeThrough(new FilterTransformStream(v => v > 0)),
     );
-    expect(result).toEqual([1, 2, 3]);
+    expect(syncResult).toEqual([1, 2, 3]);
+
+    const asyncResult = await collect(
+      streamFrom([1, 2, 3, 4]).pipeThrough(new FilterTransformStream(async v => await Promise.resolve(v % 2 === 0))),
+    );
+    expect(asyncResult).toEqual([2, 4]);
   });
 });
