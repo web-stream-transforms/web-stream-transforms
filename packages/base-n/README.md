@@ -83,8 +83,11 @@ const ascii85 = byteStream.pipeThrough(new BaseNEncoderStream(base85({ delimiter
 - **Base16 / Hex** (RFC 4648 §8): Case-insensitive decoding; configurable `lower` or `upper` encoding. Odd trailing hex digit throws `SyntaxError`.
 - **Base32** (RFC 4648 §6, §7 `base32hex`, Crockford Base32): Supports `omitPadding`, `caseInsensitive`, and `lastChunkHandling: "loose" | "strict"`. In `"strict"` mode, missing required padding or non-zero trailing pad bits throw `SyntaxError`.
 - **Base64 / Base64URL** (RFC 4648 §4, §5): Supports `omitPadding` and `lastChunkHandling: "loose" | "strict"`. In `"strict"` mode, unpadded tails or non-zero overflow bits throw `SyntaxError`.
-- **Base58 / Base58Check**: Presets for Bitcoin, Ripple, and Flickr alphabets. `check: true` appends/verifies a 4-byte double SHA-256 checksum (throwing `SyntaxError` on mismatch). Stream mode buffers up to `maxBytes` (default 1 MiB, throwing `RangeError` if exceeded); use `{ mode: "record" }` for O(1) per-chunk streaming.
-- **Base85**: Supports Adobe Ascii85 (`z` shorthand for 4 zero bytes, optional `<~...~>` delimiters), ZeroMQ Z85 (multiples of 4 bytes / 5 chars), and RFC 1924.
+- **Base58 / Base58Check**: Presets for Bitcoin, Ripple, and Flickr alphabets. `check: true` appends/verifies a 4-byte double SHA-256 checksum (throwing `SyntaxError` on mismatch). Stream mode buffers up to `maxBytes` (default 1 MiB, throwing `RangeError` if exceeded); use `{ mode: "record" }` for O(1) per-chunk streaming. Note that `mode: "record"` treats each incoming chunk as one complete record — when reading from streams with arbitrary chunk boundaries (such as `fetch().body`), frame records (e.g., by line) before piping into `BaseNDecoderStream`.
+- **Base85**:
+  - `variant: "ascii85"`: Adobe Ascii85 (`z` shorthand for 4 zero bytes, optional `<~...~>` delimiters).
+  - `variant: "z85"`: ZeroMQ Z85. Input chunks may be split across arbitrary boundaries during streaming, but total length must be a multiple of 4 bytes when encoding (`RangeError` on flush) and a multiple of 5 characters when decoding (`SyntaxError` on flush).
+  - `variant: "rfc1924"`: Uses the RFC 1924 alphabet with 4-byte block encoding (compatible with Python `base64.b85encode` and Git binary diffs), **not** RFC 1924 §4's whole-128-bit IPv6 integer encoding.
 - **Whitespace & Errors**: `ignoreWhitespace` skips ASCII whitespace (` `, `\t`, `\n`, `\f`, `\r`) during decoding. Malformed encoded input throws `SyntaxError`; invalid stream/codec options throw `RangeError`; non-`BufferSource` encoder inputs throw `TypeError`.
 
 ## Subpath Exports

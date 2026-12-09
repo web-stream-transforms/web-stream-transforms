@@ -46,7 +46,7 @@ Counts must be non-negative safe integers (`RangeError` otherwise). Chunk sizes 
 ## Stream Behavior Notes
 
 - **`TakeTransformStream`**: Calls `controller.terminate()` as soon as `count` chunks have been forwarded (or immediately in `start()` when `count === 0`). When composed with `pipeThrough()`, terminating the transform cancels the upstream readable stream so no further chunks need to be produced.
-- **`FlatMapTransformStream`**: Awaits the mapper result and iterates with `for await`, enqueuing one chunk at a time so downstream backpressure propagates naturally through async iterables.
+- **`FlatMapTransformStream`**: Awaits the mapper result and iterates with `for await`, enqueuing every yielded item from the current input chunk before pulling the next input chunk. Backpressure applies between input chunks rather than per yielded item, so avoid returning unbounded or infinite iterables from a single chunk.
 - **`ChunkTransformStream`**: Emits buffered items in groups of `size`. Any remaining partial group is emitted on `flush()` by default (`flushRemainder: true`), or discarded when `flushRemainder: false`.
 
 ## Development

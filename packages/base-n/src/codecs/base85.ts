@@ -7,7 +7,7 @@ export const BASE85_ALPHABETS = {
   ascii85: "!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstu",
   /** ZeroMQ Z85 alphabet. */
   z85: "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#",
-  /** RFC 1924 Base85 alphabet. */
+  /** RFC 1924 Base85 alphabet (used with 4-byte block encoding, matching Python `base64.b85encode` / Git). */
   rfc1924: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~",
 } as const;
 
