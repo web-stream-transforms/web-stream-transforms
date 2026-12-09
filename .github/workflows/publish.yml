@@ -8,7 +8,7 @@ on:
       dry_run:
         description: 'Run publish steps with --dry-run'
         type: boolean
-        default: false
+        default: true
 
 jobs:
   publish:

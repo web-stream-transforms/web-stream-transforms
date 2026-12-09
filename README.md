@@ -18,4 +18,10 @@ npm test
 npm run test:smoke
 ```
 
-Packages live under `packages/*` and can be published independently (via GitHub Releases and `.github/workflows/publish.yml`).
+Packages live under `packages/*` and can be published independently.
+
+## Publishing & Releases
+
+- **Primary registry**: Packages are published to [npm](https://www.npmjs.com/) as the standard registry for consumers (`npm install @web-stream-transforms/<name>`), and mirrored to GitHub Packages.
+- **Automated release workflow**: Publishing a GitHub Release triggers `.github/workflows/publish.yml`, which runs `lint`, `typecheck`, `build`, `test:smoke`, and `test`, then stages packages to npm via `npm stage publish --provenance` (requiring manual approval with 2FA via `npm stage approve`) and publishes to GitHub Packages.
+- **Manual workflow dispatch**: `.github/workflows/publish.yml` can also be triggered manually from GitHub Actions. `dry_run` defaults to `true` for safety; uncheck it to perform a real publish.
