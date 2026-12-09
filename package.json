@@ -12,7 +12,7 @@
     "test": "vitest run --coverage --coverage.reporter=cobertura --coverage.reporter=text",
     "test:smoke": "node utils/smoke-test.ts",
     "lint": "eslint --flag unstable_native_nodejs_ts_config",
-    "typecheck": "tsc --noEmit && npm run typecheck --workspaces",
+    "typecheck": "tsc --noEmit && npm run typecheck --workspaces && tsc -p examples/base64-chunk-boundaries/tsconfig.json --noEmit",
     "build": "npm run build --workspaces",
     "clean": "npm run clean --workspaces"
   },
