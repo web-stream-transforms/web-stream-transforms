@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BaseNDecoderStream } from "../BaseNDecoderStream.js";
 import { BaseNEncoderStream } from "../BaseNEncoderStream.js";
-import { base16, hex } from "./hex.js";
+import { base16, decode as hexDecode, encode as hexEncode, hex } from "./hex.js";
 
 const textEncoder = new TextEncoder();
 
@@ -101,5 +101,24 @@ describe("hex / base16 codec", () => {
     await expect(decode(hex(), "abc")).rejects.toThrow(SyntaxError);
     await expect(decode(hex(), "zz")).rejects.toThrow(SyntaxError);
     expect(() => hex({ case: "mixed" as "lower" })).toThrow(RangeError);
+  });
+
+  it("encode()/decode() shorthands merge codec and stream options in one call", async () => {
+    expect(hexEncode()).toBeInstanceOf(BaseNEncoderStream);
+    expect(hexDecode()).toBeInstanceOf(BaseNDecoderStream);
+
+    const encodedParts: string[] = [];
+    for await (const part of streamFrom([textEncoder.encode("foo")]).pipeThrough(
+      hexEncode({ case: "upper", lineLength: 2 }),
+    )) {
+      encodedParts.push(part);
+    }
+    expect(encodedParts.join("")).toBe("66\n6F\n6F");
+
+    const decodedParts: Uint8Array[] = [];
+    for await (const part of streamFrom(["666F", "6F62"]).pipeThrough(hexDecode({ mode: "record" }))) {
+      decodedParts.push(part);
+    }
+    expect(decodedParts).toEqual([textEncoder.encode("fo"), textEncoder.encode("ob")]);
   });
 });

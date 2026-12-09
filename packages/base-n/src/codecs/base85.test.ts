@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BaseNDecoderStream } from "../BaseNDecoderStream.js";
 import { BaseNEncoderStream } from "../BaseNEncoderStream.js";
-import { BASE85_ALPHABETS, base85 } from "./base85.js";
+import { BASE85_ALPHABETS, base85, decode as base85Decode, encode as base85Encode } from "./base85.js";
 
 const textEncoder = new TextEncoder();
 
@@ -115,5 +115,25 @@ describe("base85 codec", () => {
 
     expect(() => base85({ variant: "bad" as "ascii85" })).toThrow(RangeError);
     expect(() => base85({ variant: "z85", delimiters: true })).toThrow(RangeError);
+  });
+
+  it("encode()/decode() shorthands merge codec and stream options in one call", async () => {
+    expect(base85Encode()).toBeInstanceOf(BaseNEncoderStream);
+    expect(base85Decode()).toBeInstanceOf(BaseNDecoderStream);
+
+    const bytes = textEncoder.encode("test");
+    const encodedParts: string[] = [];
+    for await (const part of streamFrom([bytes]).pipeThrough(base85Encode({ variant: "z85", lineLength: 2 }))) {
+      encodedParts.push(part);
+    }
+    expect(encodedParts.join("").replaceAll("\n", "")).toHaveLength(5);
+
+    const decodedParts: Uint8Array[] = [];
+    for await (const part of streamFrom(encodedParts.map(part => part.replaceAll("\n", ""))).pipeThrough(
+      base85Decode({ variant: "z85", mode: "record" }),
+    )) {
+      decodedParts.push(part);
+    }
+    expect(decodedParts).toEqual([bytes]);
   });
 });

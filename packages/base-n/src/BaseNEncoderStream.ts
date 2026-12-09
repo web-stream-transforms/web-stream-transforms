@@ -97,3 +97,11 @@ export class BaseNEncoderStream<Input extends AllowSharedBufferSource = Uint8Arr
     }
   }
 }
+
+/** Shorthand factory for {@link BaseNEncoderStream}. */
+export function encode<Input extends AllowSharedBufferSource = Uint8Array>(
+  codec: BaseNEncoderCodec,
+  options?: BaseNEncoderStreamOptions<Input>,
+): BaseNEncoderStream<Input> {
+  return new BaseNEncoderStream(codec, options);
+}

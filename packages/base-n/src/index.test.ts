@@ -6,6 +6,8 @@ import {
   base58,
   base64,
   base85,
+  decode,
+  encode,
   hex,
 } from "./index.js";
 import { base32 as subBase32 } from "./codecs/base32.js";
@@ -18,6 +20,8 @@ describe("@web-stream-transforms/base-n index exports", () => {
   it("re-exports stream classes and codec factories", () => {
     expect(BaseNEncoderStream).toBeTypeOf("function");
     expect(BaseNDecoderStream).toBeTypeOf("function");
+    expect(encode(base64())).toBeInstanceOf(BaseNEncoderStream);
+    expect(decode(base64())).toBeInstanceOf(BaseNDecoderStream);
     expect(hex().name).toBe(subHex().name);
     expect(base32().name).toBe(subBase32().name);
     expect(base58().name).toBe(subBase58().name);

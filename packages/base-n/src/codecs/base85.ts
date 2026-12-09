@@ -1,4 +1,12 @@
-import type { BaseNCodec, BaseNDecoderState, BaseNEncoderState } from "../types.js";
+import { BaseNDecoderStream } from "../BaseNDecoderStream.js";
+import { BaseNEncoderStream } from "../BaseNEncoderStream.js";
+import type {
+  BaseNCodec,
+  BaseNDecoderState,
+  BaseNDecoderStreamOptions,
+  BaseNEncoderState,
+  BaseNEncoderStreamOptions,
+} from "../types.js";
 import { EMPTY_BYTES, getCodeAt, getInputLength, isAsciiWhitespace, validateAsciiAlphabet } from "../utils.js";
 
 /** Standard Base85 alphabet presets. */
@@ -29,6 +37,12 @@ export interface Base85CodecOptions {
    */
   ignoreWhitespace?: boolean
 }
+
+/** Combined codec and encoder stream options for the Base85 `encode()` shorthand. */
+export interface Base85EncodeOptions extends Base85CodecOptions, BaseNEncoderStreamOptions {}
+
+/** Combined codec and decoder stream options for the Base85 `decode()` shorthand. */
+export interface Base85DecodeOptions extends Base85CodecOptions, BaseNDecoderStreamOptions {}
 
 const POW85_4 = 85 * 85 * 85 * 85; // 52,200,625
 const POW85_3 = 85 * 85 * 85; // 614,125
@@ -286,4 +300,14 @@ export function base85(options: Base85CodecOptions = {}): BaseNCodec {
       };
     },
   };
+}
+
+/** Shorthand for `new BaseNEncoderStream(base85(options), options)`. */
+export function encode(options: Base85EncodeOptions = {}): BaseNEncoderStream {
+  return new BaseNEncoderStream(base85(options), options);
+}
+
+/** Shorthand for `new BaseNDecoderStream(base85(options), options)`. */
+export function decode(options: Base85DecodeOptions = {}): BaseNDecoderStream {
+  return new BaseNDecoderStream(base85(options), options);
 }

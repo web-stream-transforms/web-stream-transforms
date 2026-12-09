@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BaseNDecoderStream } from "../BaseNDecoderStream.js";
 import { BaseNEncoderStream } from "../BaseNEncoderStream.js";
-import { BASE58_ALPHABETS, base58 } from "./base58.js";
+import { BASE58_ALPHABETS, base58, decode as base58Decode, encode as base58Encode } from "./base58.js";
 import { hex } from "./hex.js";
 
 const textEncoder = new TextEncoder();
@@ -106,5 +106,23 @@ describe("base58 / base58check codec", () => {
     await expect(decode(base58(), "0OIl")).rejects.toThrow(SyntaxError);
     await expect(decode(base58(), "\u0080")).rejects.toThrow(SyntaxError);
     expect(() => base58({ maxBytes: 0 })).toThrow(RangeError);
+  });
+
+  it("encode()/decode() shorthands merge codec and stream options in one call", async () => {
+    expect(base58Encode()).toBeInstanceOf(BaseNEncoderStream);
+    expect(base58Decode()).toBeInstanceOf(BaseNDecoderStream);
+
+    const records = [textEncoder.encode("alpha"), textEncoder.encode("beta")];
+    const encodedParts: string[] = [];
+    for await (const part of streamFrom(records).pipeThrough(base58Encode({ check: true, mode: "record" }))) {
+      encodedParts.push(part);
+    }
+    expect(encodedParts).toHaveLength(2);
+
+    const decodedParts: Uint8Array[] = [];
+    for await (const part of streamFrom(encodedParts).pipeThrough(base58Decode({ check: true, mode: "record" }))) {
+      decodedParts.push(part);
+    }
+    expect(decodedParts).toEqual(records);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BaseNDecoderStream } from "../BaseNDecoderStream.js";
 import { BaseNEncoderStream } from "../BaseNEncoderStream.js";
-import { BASE64_ALPHABETS, base64 } from "./base64.js";
+import { BASE64_ALPHABETS, base64, decode as base64Decode, encode as base64Encode } from "./base64.js";
 
 const textEncoder = new TextEncoder();
 
@@ -114,5 +114,24 @@ describe("base64 codec", () => {
     await expect(decode(base64(), "\u0080")).rejects.toThrow(SyntaxError);
 
     expect(() => base64({ lastChunkHandling: "bad" as "loose" })).toThrow(RangeError);
+  });
+
+  it("encode()/decode() shorthands merge codec and stream options in one call", async () => {
+    expect(base64Encode()).toBeInstanceOf(BaseNEncoderStream);
+    expect(base64Decode()).toBeInstanceOf(BaseNDecoderStream);
+
+    const encodedParts: string[] = [];
+    for await (const part of streamFrom([textEncoder.encode("foobar")]).pipeThrough(
+      base64Encode({ omitPadding: true, lineLength: 4 }),
+    )) {
+      encodedParts.push(part);
+    }
+    expect(encodedParts.join("")).toBe("Zm9v\nYmFy");
+
+    const decodedParts: Uint8Array[] = [];
+    for await (const part of streamFrom(["Zm9v", "YmFy"]).pipeThrough(base64Decode({ mode: "record" }))) {
+      decodedParts.push(part);
+    }
+    expect(decodedParts).toEqual([textEncoder.encode("foo"), textEncoder.encode("bar")]);
   });
 });

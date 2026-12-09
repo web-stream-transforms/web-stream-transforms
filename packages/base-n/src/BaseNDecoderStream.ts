@@ -49,3 +49,11 @@ export class BaseNDecoderStream<Input extends string | AllowSharedBufferSource =
     }
   }
 }
+
+/** Shorthand factory for {@link BaseNDecoderStream}. */
+export function decode<Input extends string | AllowSharedBufferSource = string>(
+  codec: BaseNDecoderCodec,
+  options?: BaseNDecoderStreamOptions<Input>,
+): BaseNDecoderStream<Input> {
+  return new BaseNDecoderStream(codec, options);
+}

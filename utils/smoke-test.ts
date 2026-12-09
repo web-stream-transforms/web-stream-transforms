@@ -109,12 +109,14 @@ import {
   base58,
   base64,
   base85,
+  decode,
+  encode,
   hex,
 } from "@web-stream-transforms/base-n";
 import { hex as subHex } from "@web-stream-transforms/base-n/hex";
 import { base32 as subBase32 } from "@web-stream-transforms/base-n/base32";
 import { base58 as subBase58 } from "@web-stream-transforms/base-n/base58";
-import { base64 as subBase64 } from "@web-stream-transforms/base-n/base64";
+import { base64 as subBase64, decode as subBase64Decode, encode as subBase64Encode } from "@web-stream-transforms/base-n/base64";
 import { base85 as subBase85 } from "@web-stream-transforms/base-n/base85";
 
 assert.equal(subHex().name, hex().name);
@@ -195,6 +197,24 @@ const decodedChunks = await Array.fromAsync(
   from([encoded]).pipeThrough(new BaseNDecoderStream(base64())),
 );
 assert.equal(decoder.decode(Buffer.concat(decodedChunks)), "hello world");
+
+const shorthandEncoded = (await Array.fromAsync(
+  from([encoder.encode("hello world")]).pipeThrough(encode(base64(), { lineLength: 4 })),
+)).join("");
+assert.equal(shorthandEncoded, "aGVs\\nbG8g\\nd29y\\nbGQ=");
+const shorthandDecoded = await Array.fromAsync(
+  from([encoded]).pipeThrough(decode(base64())),
+);
+assert.equal(decoder.decode(Buffer.concat(shorthandDecoded)), "hello world");
+
+const subShorthandEncoded = (await Array.fromAsync(
+  from([encoder.encode("f")]).pipeThrough(subBase64Encode({ omitPadding: true })),
+)).join("");
+assert.equal(subShorthandEncoded, "Zg");
+const subShorthandDecoded = await Array.fromAsync(
+  from(["Zg"]).pipeThrough(subBase64Decode()),
+);
+assert.equal(decoder.decode(Buffer.concat(subShorthandDecoded)), "f");
 console.log("ESM smoke test passed.");
 `,
   );
@@ -271,13 +291,15 @@ import {
   base58,
   base64,
   base85,
+  decode,
+  encode,
   hex,
 } from "@web-stream-transforms/base-n";
-import type { BaseNCodec } from "@web-stream-transforms/base-n";
+import type { Base64EncodeOptions, BaseNCodec } from "@web-stream-transforms/base-n";
 import { hex as subHex } from "@web-stream-transforms/base-n/hex";
 import { base32 as subBase32 } from "@web-stream-transforms/base-n/base32";
 import { base58 as subBase58 } from "@web-stream-transforms/base-n/base58";
-import { base64 as subBase64 } from "@web-stream-transforms/base-n/base64";
+import { base64 as subBase64, decode as subBase64Decode, encode as subBase64Encode } from "@web-stream-transforms/base-n/base64";
 import { base85 as subBase85 } from "@web-stream-transforms/base-n/base85";
 
 const codecs: BaseNCodec[] = [
@@ -295,6 +317,11 @@ const codecs: BaseNCodec[] = [
 
 const enc = new BaseNEncoderStream(codecs[0]!);
 const dec = new BaseNDecoderStream(codecs[0]!);
+const shorthandEnc = encode(codecs[0]!, { lineLength: 64 });
+const shorthandDec = decode(codecs[0]!, { mode: "record" });
+const base64EncodeOptions: Base64EncodeOptions = { omitPadding: true, lineLength: 64 };
+const subShorthandEnc = subBase64Encode(base64EncodeOptions);
+const subShorthandDec = subBase64Decode({ mode: "record" });
 const map = new MapTransformStream((x: number) => String(x));
 const asyncMap = new MapTransformStream(async (x: number) => Promise.resolve(String(x)));
 const filter = new FilterTransformStream((x: number) => x > 0);
@@ -315,7 +342,7 @@ const textLine = new TextLineTransformStream();
 const textSplit = new TextSplitTransformStream(",");
 const textJoin = new TextJoinTransformStream(",");
 
-void [enc, dec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk, binChunk, binTake, binDrop, binSplit, textLine, textSplit, textJoin];
+void [enc, dec, shorthandEnc, shorthandDec, subShorthandEnc, subShorthandDec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk, binChunk, binTake, binDrop, binSplit, textLine, textSplit, textJoin];
 `,
   );
   runNode([tscScript, "--noEmit", "-p", join(consumerDir, "tsconfig.json")], consumerDir);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BaseNDecoderStream } from "./BaseNDecoderStream.js";
+import { BaseNDecoderStream, decode } from "./BaseNDecoderStream.js";
 import { BaseNEncoderStream } from "./BaseNEncoderStream.js";
 import { base58 } from "./codecs/base58.js";
 import { base64 } from "./codecs/base64.js";
@@ -72,6 +72,14 @@ describe("BaseNDecoderStream", () => {
 
     const decoded = await collect(streamFrom(["005042255"]).pipeThrough(new BaseNDecoderStream(customCodec)));
     expect(decoded).toEqual([new Uint8Array([5, 42, 255])]);
+  });
+
+  it("decode() shorthand returns a configured BaseNDecoderStream", async () => {
+    expect(decode(base64())).toBeInstanceOf(BaseNDecoderStream);
+    const decoded = await collect(
+      streamFrom(["Zm9v", "YmFy"]).pipeThrough(decode(base64(), { mode: "record" })),
+    );
+    expect(decoded).toEqual([textEncoder.encode("foo"), textEncoder.encode("bar")]);
   });
 
   it("validates stream options", () => {

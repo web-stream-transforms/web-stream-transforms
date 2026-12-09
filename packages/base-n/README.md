@@ -68,6 +68,28 @@ const upperHex = byteStream.pipeThrough(new BaseNEncoderStream(hex({ case: "uppe
 const ascii85 = byteStream.pipeThrough(new BaseNEncoderStream(base85({ delimiters: true })));
 ```
 
+### Shorthand factories
+
+The root `encode()` / `decode()` factories are shorthand for the two stream classes, for any codec (including custom codecs):
+
+```ts
+import { base64, decode, encode } from "@web-stream-transforms/base-n";
+
+const encoded2 = byteStream.pipeThrough(encode(base64(), { lineLength: 64 }));
+const decoded2 = byteStream.pipeThrough(decode(base64(), { mode: "record" }));
+```
+
+Each codec subpath also provides `encode()` / `decode()` that take codec options and stream options together in one call, so you do not need to remember which option belongs to which factory:
+
+```ts
+import { decode, encode } from "@web-stream-transforms/base-n/base64";
+
+// `omitPadding` is a codec option and `lineLength` is a stream option,
+// merged into a single options object here.
+const encoded3 = byteStream.pipeThrough(encode({ omitPadding: true, lineLength: 64 }));
+const decoded3 = byteStream.pipeThrough(decode({ mode: "record" }));
+```
+
 ## Codecs
 
 | Codec | Block Size | Streaming Memory | Presets / Options |
@@ -92,7 +114,7 @@ const ascii85 = byteStream.pipeThrough(new BaseNEncoderStream(base85({ delimiter
 
 ## Subpath Exports
 
-Individual codec factories can also be imported directly via subpaths:
+Individual codec factories can also be imported directly via subpaths. Each subpath also exports its codec-specific `encode()` / `decode()` shorthand and the merged `*EncodeOptions` / `*DecodeOptions` types (for example `Base64EncodeOptions`):
 
 - `@web-stream-transforms/base-n/hex`
 - `@web-stream-transforms/base-n/base32`

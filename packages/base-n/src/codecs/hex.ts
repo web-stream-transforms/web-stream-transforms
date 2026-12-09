@@ -1,4 +1,12 @@
-import type { BaseNCodec, BaseNDecoderState, BaseNEncoderState } from "../types.js";
+import { BaseNDecoderStream } from "../BaseNDecoderStream.js";
+import { BaseNEncoderStream } from "../BaseNEncoderStream.js";
+import type {
+  BaseNCodec,
+  BaseNDecoderState,
+  BaseNDecoderStreamOptions,
+  BaseNEncoderState,
+  BaseNEncoderStreamOptions,
+} from "../types.js";
 import { EMPTY_BYTES, getCodeAt, getInputLength, isAsciiWhitespace } from "../utils.js";
 
 /** Letter case used when encoding hexadecimal output. */
@@ -11,6 +19,12 @@ export interface HexCodecOptions {
   /** Whether to ignore ASCII whitespace during decoding. Defaults to `false`. */
   ignoreWhitespace?: boolean
 }
+
+/** Combined codec and encoder stream options for the Hex `encode()` shorthand. */
+export interface HexEncodeOptions extends HexCodecOptions, BaseNEncoderStreamOptions {}
+
+/** Combined codec and decoder stream options for the Hex `decode()` shorthand. */
+export interface HexDecodeOptions extends HexCodecOptions, BaseNDecoderStreamOptions {}
 
 const LOWER_TABLE: readonly string[] = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
 const UPPER_TABLE: readonly string[] = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0").toUpperCase());
@@ -106,3 +120,13 @@ export function hex(options: HexCodecOptions = {}): BaseNCodec {
 
 /** Alias for `hex()` (RFC 4648 Base16). */
 export const base16 = hex;
+
+/** Shorthand for `new BaseNEncoderStream(hex(options), options)`. */
+export function encode(options: HexEncodeOptions = {}): BaseNEncoderStream {
+  return new BaseNEncoderStream(hex(options), options);
+}
+
+/** Shorthand for `new BaseNDecoderStream(hex(options), options)`. */
+export function decode(options: HexDecodeOptions = {}): BaseNDecoderStream {
+  return new BaseNDecoderStream(hex(options), options);
+}

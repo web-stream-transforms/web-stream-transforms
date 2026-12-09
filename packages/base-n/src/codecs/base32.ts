@@ -1,4 +1,12 @@
-import type { BaseNCodec, BaseNDecoderState, BaseNEncoderState } from "../types.js";
+import { BaseNDecoderStream } from "../BaseNDecoderStream.js";
+import { BaseNEncoderStream } from "../BaseNEncoderStream.js";
+import type {
+  BaseNCodec,
+  BaseNDecoderState,
+  BaseNDecoderStreamOptions,
+  BaseNEncoderState,
+  BaseNEncoderStreamOptions,
+} from "../types.js";
 import { EMPTY_BYTES, getCodeAt, getInputLength, isAsciiWhitespace, validateAsciiAlphabet } from "../utils.js";
 
 /** Standard Base32 alphabet presets. */
@@ -40,6 +48,12 @@ export interface Base32CodecOptions {
   /** Whether to ignore ASCII whitespace during decoding. Defaults to `false`. */
   ignoreWhitespace?: boolean
 }
+
+/** Combined codec and encoder stream options for the Base32 `encode()` shorthand. */
+export interface Base32EncodeOptions extends Base32CodecOptions, BaseNEncoderStreamOptions {}
+
+/** Combined codec and decoder stream options for the Base32 `decode()` shorthand. */
+export interface Base32DecodeOptions extends Base32CodecOptions, BaseNDecoderStreamOptions {}
 
 function buildBase32Lookup(alphabet: string, isCrockford: boolean, caseInsensitive: boolean): Int16Array {
   const lookup = validateAsciiAlphabet(alphabet, 32, "Base32", "=");
@@ -345,4 +359,14 @@ export function base32(options: Base32CodecOptions = {}): BaseNCodec {
       };
     },
   };
+}
+
+/** Shorthand for `new BaseNEncoderStream(base32(options), options)`. */
+export function encode(options: Base32EncodeOptions = {}): BaseNEncoderStream {
+  return new BaseNEncoderStream(base32(options), options);
+}
+
+/** Shorthand for `new BaseNDecoderStream(base32(options), options)`. */
+export function decode(options: Base32DecodeOptions = {}): BaseNDecoderStream {
+  return new BaseNDecoderStream(base32(options), options);
 }
