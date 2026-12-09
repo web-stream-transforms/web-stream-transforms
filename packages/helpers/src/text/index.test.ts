@@ -24,7 +24,7 @@ async function collect<T>(stream: ReadableStream<T>): Promise<T[]> {
   return result;
 }
 
-describe("@web-stream-transforms/text-helpers", () => {
+describe("@web-stream-transforms/helpers/text", () => {
   it("composes line splitting, delimiter splitting, and streaming join", async () => {
     const out = await collect(
       streamFrom(["a,b\r", "\nc,d\n"])

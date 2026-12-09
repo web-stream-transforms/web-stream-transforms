@@ -1,4 +1,4 @@
-export type { TransformStreamOptions } from "./types.js";
+export type { TransformStreamOptions } from "../types.js";
 
 export { BinaryChunkTransformStream } from "./BinaryChunkTransformStream.js";
 export type { BinaryChunkTransformStreamOptions } from "./BinaryChunkTransformStream.js";

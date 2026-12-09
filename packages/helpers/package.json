@@ -1,7 +1,7 @@
 {
   "name": "@web-stream-transforms/helpers",
   "version": "0.1.0",
-  "description": "Generic TransformStream helpers for the Web Streams API",
+  "description": "Composable generic, binary, and text TransformStream helpers for the Web Streams API",
   "publishConfig": {
     "access": "public"
   },
@@ -17,9 +17,17 @@
     "map",
     "filter",
     "flatmap",
+    "scan",
+    "tap",
     "take",
     "drop",
-    "chunk"
+    "chunk",
+    "binary",
+    "bytes",
+    "text",
+    "lines",
+    "split",
+    "join"
   ],
   "license": "MIT",
   "author": "juners",
@@ -43,6 +51,16 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./binary": {
+      "types": "./dist/binary/index.d.ts",
+      "import": "./dist/binary/index.js",
+      "default": "./dist/binary/index.js"
+    },
+    "./text": {
+      "types": "./dist/text/index.d.ts",
+      "import": "./dist/text/index.js",
+      "default": "./dist/text/index.js"
     }
   },
   "types": "./dist/index.d.ts",

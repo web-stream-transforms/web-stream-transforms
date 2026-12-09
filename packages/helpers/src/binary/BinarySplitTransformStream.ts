@@ -1,7 +1,7 @@
-import type { TransformStreamOptions } from "./types.js";
+import type { TransformStreamOptions } from "../types.js";
 import { EMPTY_BYTES, toUint8Array } from "./utils.js";
 
-export type { TransformStreamOptions } from "./types.js";
+export type { TransformStreamOptions } from "../types.js";
 
 /** Options for `BinarySplitTransformStream`. */
 export interface BinarySplitTransformStreamOptions<Input extends AllowSharedBufferSource = Uint8Array>

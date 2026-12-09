@@ -1,6 +1,6 @@
-import type { TransformStreamOptions } from "./types.js";
+import type { TransformStreamOptions } from "../types.js";
 
-export type { TransformStreamOptions } from "./types.js";
+export type { TransformStreamOptions } from "../types.js";
 
 /** Options for `TextLineTransformStream`. */
 export interface TextLineTransformStreamOptions extends TransformStreamOptions<string, string> {

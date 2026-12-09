@@ -10,8 +10,6 @@ const tscScript = resolve(rootDir, "node_modules", "typescript", "bin", "tsc");
 
 const packages = [
   "helpers",
-  "binary-helpers",
-  "text-helpers",
   "base-n",
 ];
 
@@ -98,12 +96,12 @@ import {
   BinaryDropTransformStream,
   BinarySplitTransformStream,
   BinaryTakeTransformStream,
-} from "@web-stream-transforms/binary-helpers";
+} from "@web-stream-transforms/helpers/binary";
 import {
   TextJoinTransformStream,
   TextLineTransformStream,
   TextSplitTransformStream,
-} from "@web-stream-transforms/text-helpers";
+} from "@web-stream-transforms/helpers/text";
 import {
   BaseNDecoderStream,
   BaseNEncoderStream,
@@ -208,8 +206,8 @@ console.log("ESM smoke test passed.");
     `const assert = require("node:assert/strict");
 const specifiers = [
   "@web-stream-transforms/helpers",
-  "@web-stream-transforms/binary-helpers",
-  "@web-stream-transforms/text-helpers",
+  "@web-stream-transforms/helpers/binary",
+  "@web-stream-transforms/helpers/text",
   "@web-stream-transforms/base-n",
   "@web-stream-transforms/base-n/hex",
   "@web-stream-transforms/base-n/base32",
@@ -260,12 +258,12 @@ import {
   BinaryDropTransformStream,
   BinarySplitTransformStream,
   BinaryTakeTransformStream,
-} from "@web-stream-transforms/binary-helpers";
+} from "@web-stream-transforms/helpers/binary";
 import {
   TextJoinTransformStream,
   TextLineTransformStream,
   TextSplitTransformStream,
-} from "@web-stream-transforms/text-helpers";
+} from "@web-stream-transforms/helpers/text";
 import {
   BaseNDecoderStream,
   BaseNEncoderStream,

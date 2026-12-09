@@ -1,7 +1,7 @@
-import type { TransformStreamOptions } from "./types.js";
+import type { TransformStreamOptions } from "../types.js";
 import { toUint8Array } from "./utils.js";
 
-export type { TransformStreamOptions } from "./types.js";
+export type { TransformStreamOptions } from "../types.js";
 
 /** Options for `BinaryChunkTransformStream`. */
 export interface BinaryChunkTransformStreamOptions<Input extends AllowSharedBufferSource = Uint8Array>

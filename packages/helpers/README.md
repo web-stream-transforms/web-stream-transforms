@@ -1,6 +1,6 @@
 # @web-stream-transforms/helpers
 
-A small set of type-safe `TransformStream` classes for the Web Streams API. The transforms work with any chunk type and compose with `pipeThrough()`.
+Composable, type-safe `TransformStream` helpers for the Web Streams API, covering generic stream transforms, binary byte-stream transforms (`./binary`), and text stream transforms (`./text`).
 
 ## Requirements
 
@@ -23,6 +23,14 @@ import {
   MapTransformStream,
   TakeTransformStream,
 } from "@web-stream-transforms/helpers";
+import {
+  BinaryChunkTransformStream,
+  BinarySplitTransformStream,
+} from "@web-stream-transforms/helpers/binary";
+import {
+  TextJoinTransformStream,
+  TextLineTransformStream,
+} from "@web-stream-transforms/helpers/text";
 
 const result = source
   .pipeThrough(new FilterTransformStream((value: number) => value > 0))
@@ -30,30 +38,62 @@ const result = source
   .pipeThrough(new FlatMapTransformStream((value) => [value, value + 1]))
   .pipeThrough(new TakeTransformStream(10))
   .pipeThrough(new ChunkTransformStream(4));
+
+const lines = response.body!
+  .pipeThrough(new TextDecoderStream())
+  .pipeThrough(new TextLineTransformStream({ maxLineLength: 64 * 1024 }))
+  .pipeThrough(new TextJoinTransformStream("\n", { trailingSeparator: true }));
+
+const frames = byteStream
+  .pipeThrough(new BinaryChunkTransformStream(1024))
+  .pipeThrough(new BinarySplitTransformStream(new Uint8Array([0x0d, 0x0a])));
 ```
+
+Binary and text transforms are provided as dedicated subpath exports so the root entry point stays strictly generic:
+
+- `@web-stream-transforms/helpers` — generic `<T>` transforms
+- `@web-stream-transforms/helpers/binary` — binary byte-stream transforms
+- `@web-stream-transforms/helpers/text` — text stream transforms
 
 ## Transforms
 
+### Generic (`@web-stream-transforms/helpers`)
+
 All callback-based transforms (`Map`, `Filter`, `FlatMap`, `Tap`, `Scan`, `TakeWhile`, `DropWhile`) accept both synchronous and asynchronous (`PromiseLike`) callbacks.
 
-- `MapTransformStream(mapper, options?)` maps each chunk to one chunk.
-- `FilterTransformStream(predicate, options?)` forwards chunks matching a predicate.
-- `TakeTransformStream(count, options?)` forwards at most `count` chunks, then terminates the transform.
-- `TakeWhileTransformStream(predicate, options?)` forwards chunks while `predicate` returns `true`, then terminates the transform.
-- `DropTransformStream(count, options?)` skips the first `count` chunks.
-- `DropWhileTransformStream(predicate, options?)` skips leading chunks while `predicate` returns `true`, then forwards the first non-matching chunk and all subsequent chunks.
-- `FlatMapTransformStream(mapper, options?)` maps each chunk to a synchronous or asynchronous iterable of chunks.
-- `ScanTransformStream(reducer, initialValue, options?)` accumulates state across chunks and emits each updated accumulator.
-- `TapTransformStream(observer, options?)` invokes a side-effect observer for each chunk and forwards the chunk unchanged.
-- `ChunkTransformStream(size, options?)` groups input chunks into arrays of `size`. The last partial array is emitted by default; set `flushRemainder: false` to discard it.
+- `MapTransformStream(mapper, options?)`: Maps each chunk to one chunk.
+- `FilterTransformStream(predicate, options?)`: Forwards chunks matching a predicate.
+- `TakeTransformStream(count, options?)`: Forwards at most `count` chunks, then terminates the transform.
+- `TakeWhileTransformStream(predicate, options?)`: Forwards chunks while `predicate` returns `true`, then terminates the transform.
+- `DropTransformStream(count, options?)`: Skips the first `count` chunks.
+- `DropWhileTransformStream(predicate, options?)`: Skips leading chunks while `predicate` returns `true`, then forwards the first non-matching chunk and all subsequent chunks.
+- `FlatMapTransformStream(mapper, options?)`: Maps each chunk to a synchronous or asynchronous iterable of chunks.
+- `ScanTransformStream(reducer, initialValue, options?)`: Accumulates state across chunks and emits each updated accumulator.
+- `TapTransformStream(observer, options?)`: Invokes a side-effect observer for each chunk and forwards the chunk unchanged.
+- `ChunkTransformStream(size, options?)`: Groups input chunks into arrays of `size`. Emits the final partial array by default (`flushRemainder: true`); set `flushRemainder: false` to discard it.
 
-Counts must be non-negative safe integers (`RangeError` otherwise). Chunk sizes must be positive safe integers (`RangeError` otherwise). Transform options accept standard Web Streams queuing strategies for each side.
+### Binary (`@web-stream-transforms/helpers/binary`)
+
+All binary transforms accept any `AllowSharedBufferSource` (`Uint8Array`, `ArrayBufferView`, `ArrayBuffer`, `SharedArrayBuffer`) and emit `Uint8Array` chunks.
+
+- `BinaryChunkTransformStream(byteLength, options?)`: Re-chunks input bytes into `Uint8Array` chunks of `byteLength` bytes (`flushRemainder?: boolean`, default `true`).
+- `BinaryTakeTransformStream(byteLength, options?)`: Forwards at most `byteLength` bytes across arbitrary chunk boundaries, then terminates the transform.
+- `BinaryDropTransformStream(byteLength, options?)`: Skips the first `byteLength` bytes across arbitrary chunk boundaries, then forwards the remaining bytes.
+- `BinarySplitTransformStream(delimiter, options?)`: Splits a binary stream on a non-empty `delimiter` byte sequence across chunk boundaries (`includeDelimiter?: boolean`, `maxChunkByteLength?: number`).
+
+### Text (`@web-stream-transforms/helpers/text`)
+
+- `TextLineTransformStream(options?)`: Splits a string stream into lines delimited by `\n` or `\r\n` across chunk boundaries (`includeLineEnding?: boolean`, `maxLineLength?: number`).
+- `TextSplitTransformStream(delimiter, options?)`: Splits a string stream on a non-empty `delimiter` string across chunk boundaries (`includeDelimiter?: boolean`, `maxChunkLength?: number`).
+- `TextJoinTransformStream(separator, options?)`: Inserts `separator` between adjacent chunks in O(1) memory (`trailingSeparator?: boolean`, default `false`).
 
 ## Stream Behavior Notes
 
-- **`TakeTransformStream` / `TakeWhileTransformStream`**: Call `controller.terminate()` once the stopping condition is reached (or immediately in `start()` for `TakeTransformStream(0)`). When composed with `pipeThrough()`, terminating the transform cancels the upstream readable stream so no further chunks need to be produced.
-- **`FlatMapTransformStream`**: Awaits the mapper result and iterates with `for await`, enqueuing every yielded item from the current input chunk before pulling the next input chunk. Backpressure applies between input chunks rather than per yielded item, so avoid returning unbounded or infinite iterables from a single chunk.
-- **`ChunkTransformStream`**: Emits buffered items in groups of `size`. Any remaining partial group is emitted on `flush()` by default (`flushRemainder: true`), or discarded when `flushRemainder: false`.
+- **Termination (`Take*`)**: `TakeTransformStream`, `TakeWhileTransformStream`, and `BinaryTakeTransformStream` call `controller.terminate()` once the stopping condition is reached (or immediately in `start()` when `count`/`byteLength === 0`). When composed with `pipeThrough()`, this cancels the upstream readable stream.
+- **Backpressure**: `FlatMapTransformStream`, `BinaryChunkTransformStream`, `BinarySplitTransformStream`, `TextLineTransformStream`, and `TextSplitTransformStream` enqueue all output chunks produced from a single input chunk before pulling the next input chunk. Backpressure applies between input chunks rather than per emitted item/record.
+- **Trailing delimiters**: `BinarySplitTransformStream`, `TextLineTransformStream`, and `TextSplitTransformStream` treat a trailing delimiter as terminating the final record rather than emitting an extra empty trailing record (e.g., `"a,b,"` split by `","` yields `["a", "b"]`).
+- **Length limits**: `maxChunkByteLength`, `maxLineLength`, and `maxChunkLength` bound each emitted/buffered record (measured in bytes for binary and UTF-16 code units for text), rather than capping temporary allocations from a single oversized input chunk.
+- **Binary buffer ownership**: Node.js `Buffer` inputs and other `ArrayBufferView` subclasses are normalized to plain `Uint8Array` views. `BinaryChunkTransformStream` and `BinarySplitTransformStream` copy emitted/retained slices (and the delimiter) so mutating the original `Buffer` does not affect output, whereas `BinaryTakeTransformStream` and `BinaryDropTransformStream` emit zero-copy `Uint8Array` views over the input buffer.
 
 ## Development
 
@@ -62,6 +102,7 @@ npm install
 npm run lint
 npm run typecheck
 npm run build
+npm test
 ```
 
 ## License

@@ -3,8 +3,6 @@
   "include": ["eslint.config.mts", "vitest.config.ts", "utils/**/*.ts"],
   "references": [
     { "path": "./packages/helpers/tsconfig.build.json" },
-    { "path": "./packages/binary-helpers/tsconfig.build.json" },
-    { "path": "./packages/text-helpers/tsconfig.build.json" },
     { "path": "./packages/base-n/tsconfig.build.json" }
   ]
 }

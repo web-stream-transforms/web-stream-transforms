@@ -25,7 +25,7 @@ async function collect<T>(stream: ReadableStream<T>): Promise<T[]> {
   return result;
 }
 
-describe("@web-stream-transforms/binary-helpers", () => {
+describe("@web-stream-transforms/helpers/binary", () => {
   it("composes drop, take, chunk, and split binary transforms", async () => {
     const payload = new Uint8Array([0xff, 0xff, 1, 2, 0, 3, 4, 5, 0, 99]);
     const records = await collect(
