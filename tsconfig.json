@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.base.json",
-  "include": ["eslint.config.mts", "vitest.config.ts"],
+  "include": ["eslint.config.mts", "vitest.config.ts", "utils/**/*.ts"],
   "references": [
     { "path": "./packages/helpers/tsconfig.build.json" },
     { "path": "./packages/base-n/tsconfig.build.json" }

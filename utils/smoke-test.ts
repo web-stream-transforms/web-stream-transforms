@@ -1,0 +1,240 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+const rootDir = resolve(import.meta.dirname, "..");
+const npmExecPath = process.env.npm_execpath;
+const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
+const tscScript = resolve(rootDir, "node_modules", "typescript", "bin", "tsc");
+
+const packages = [
+  "helpers",
+  "base-n",
+];
+
+function runNpm(args: string[], cwd: string, cacheDir: string): string {
+  const env = { ...process.env, npm_config_cache: cacheDir };
+  if (npmExecPath) {
+    return execFileSync(process.execPath, [npmExecPath, ...args], {
+      cwd,
+      env,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  }
+  return execFileSync(npmCmd, args, {
+    cwd,
+    env,
+    encoding: "utf8",
+    shell: process.platform === "win32",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+}
+
+function runNode(args: string[], cwd: string): string {
+  return execFileSync(process.execPath, args, {
+    cwd,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+}
+
+const tempRoot = mkdtempSync(join(tmpdir(), "web-stream-transforms-smoke-"));
+const packDir = join(tempRoot, "tarballs");
+const cacheDir = join(tempRoot, "npm-cache");
+const consumerDir = join(tempRoot, "consumer");
+
+try {
+  mkdirSync(packDir, { recursive: true });
+  mkdirSync(cacheDir, { recursive: true });
+  mkdirSync(consumerDir, { recursive: true });
+
+  console.log(`1. Packing all ${packages.length} workspace packages...`);
+  const tarballs: string[] = [];
+  for (const pkg of packages) {
+    const pkgDir = join(rootDir, "packages", pkg);
+    const out = runNpm(["pack", "--silent", "--pack-destination", packDir], pkgDir, cacheDir).trim();
+    const tgzName = out.split(/\r?\n/).pop()!.trim();
+    tarballs.push(join(packDir, tgzName));
+  }
+
+  console.log("2. Installing packed tarballs into isolated consumer directory...");
+  writeFileSync(
+    join(consumerDir, "package.json"),
+    JSON.stringify({ name: "smoke-consumer", private: true, type: "module" }, null, 2),
+  );
+  runNpm(["install", "--offline", "--no-audit", "--no-fund", ...tarballs], consumerDir, cacheDir);
+
+  for (const pkg of packages) {
+    const installedDir = join(consumerDir, "node_modules", "@web-stream-transforms", pkg);
+    for (const file of ["README.md", "LICENSE", "CHANGELOG.md"]) {
+      if (!existsSync(join(installedDir, file))) {
+        throw new Error(`Missing ${file} in packed @web-stream-transforms/${pkg}`);
+      }
+    }
+  }
+
+  console.log("3. Running ESM import & end-to-end runtime smoke test...");
+  writeFileSync(
+    join(consumerDir, "smoke.mjs"),
+    `import assert from "node:assert/strict";
+import {
+  ChunkTransformStream,
+  DropTransformStream,
+  FilterTransformStream,
+  FlatMapTransformStream,
+  MapTransformStream,
+  TakeTransformStream,
+} from "@web-stream-transforms/helpers";
+import {
+  BaseNDecoderStream,
+  BaseNEncoderStream,
+  base32,
+  base58,
+  base64,
+  base85,
+  hex,
+} from "@web-stream-transforms/base-n";
+import { hex as subHex } from "@web-stream-transforms/base-n/hex";
+import { base32 as subBase32 } from "@web-stream-transforms/base-n/base32";
+import { base58 as subBase58 } from "@web-stream-transforms/base-n/base58";
+import { base64 as subBase64 } from "@web-stream-transforms/base-n/base64";
+import { base85 as subBase85 } from "@web-stream-transforms/base-n/base85";
+
+assert.equal(subHex().name, hex().name);
+assert.equal(subBase32().name, base32().name);
+assert.equal(subBase58().name, base58().name);
+assert.equal(subBase64().name, base64().name);
+assert.equal(subBase85().name, base85().name);
+
+const from = (items) => new ReadableStream({
+  start(controller) {
+    for (const item of items) {
+      controller.enqueue(item);
+    }
+    controller.close();
+  },
+});
+
+const helperOut = await Array.fromAsync(
+  from([-1, 0, 1, 2, 3, 4])
+    .pipeThrough(new FilterTransformStream(v => v > 0))
+    .pipeThrough(new DropTransformStream(1))
+    .pipeThrough(new MapTransformStream(v => v * 10))
+    .pipeThrough(new FlatMapTransformStream(v => [v, v + 1]))
+    .pipeThrough(new TakeTransformStream(4))
+    .pipeThrough(new ChunkTransformStream(2)),
+);
+assert.deepEqual(helperOut, [[20, 21], [30, 31]]);
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+const encoded = (await Array.fromAsync(
+  from([encoder.encode("hello world")]).pipeThrough(new BaseNEncoderStream(base64())),
+)).join("");
+assert.equal(encoded, "aGVsbG8gd29ybGQ=");
+
+const decodedChunks = await Array.fromAsync(
+  from([encoded]).pipeThrough(new BaseNDecoderStream(base64())),
+);
+assert.equal(decoder.decode(Buffer.concat(decodedChunks)), "hello world");
+console.log("ESM smoke test passed.");
+`,
+  );
+  runNode(["smoke.mjs"], consumerDir);
+
+  console.log("4. Running CJS require() compatibility smoke test...");
+  writeFileSync(
+    join(consumerDir, "smoke.cjs"),
+    `const assert = require("node:assert/strict");
+const specifiers = [
+  "@web-stream-transforms/helpers",
+  "@web-stream-transforms/base-n",
+  "@web-stream-transforms/base-n/hex",
+  "@web-stream-transforms/base-n/base32",
+  "@web-stream-transforms/base-n/base58",
+  "@web-stream-transforms/base-n/base64",
+  "@web-stream-transforms/base-n/base85",
+];
+for (const s of specifiers) {
+  const mod = require(s);
+  assert.ok(mod && Object.keys(mod).length > 0, "require(" + s + ") should return exports");
+}
+console.log("CJS require() smoke test passed.");
+`,
+  );
+  runNode(["smoke.cjs"], consumerDir);
+
+  console.log("5. Running TypeScript declaration (.d.ts) typecheck...");
+  writeFileSync(
+    join(consumerDir, "tsconfig.json"),
+    JSON.stringify({
+      compilerOptions: {
+        target: "ESNext",
+        module: "NodeNext",
+        moduleResolution: "NodeNext",
+        strict: true,
+        noEmit: true,
+        skipLibCheck: false,
+      },
+      include: ["smoke-types.ts"],
+    }, null, 2),
+  );
+  writeFileSync(
+    join(consumerDir, "smoke-types.ts"),
+    `import {
+  ChunkTransformStream,
+  DropTransformStream,
+  FilterTransformStream,
+  FlatMapTransformStream,
+  MapTransformStream,
+  TakeTransformStream,
+} from "@web-stream-transforms/helpers";
+import {
+  BaseNDecoderStream,
+  BaseNEncoderStream,
+  base32,
+  base58,
+  base64,
+  base85,
+  hex,
+} from "@web-stream-transforms/base-n";
+import type { BaseNCodec } from "@web-stream-transforms/base-n";
+import { hex as subHex } from "@web-stream-transforms/base-n/hex";
+import { base32 as subBase32 } from "@web-stream-transforms/base-n/base32";
+import { base58 as subBase58 } from "@web-stream-transforms/base-n/base58";
+import { base64 as subBase64 } from "@web-stream-transforms/base-n/base64";
+import { base85 as subBase85 } from "@web-stream-transforms/base-n/base85";
+
+const codecs: BaseNCodec[] = [
+  hex(),
+  base32(),
+  base58(),
+  base64(),
+  base85(),
+  subHex(),
+  subBase32(),
+  subBase58(),
+  subBase64(),
+  subBase85(),
+];
+
+const enc = new BaseNEncoderStream(codecs[0]!);
+const dec = new BaseNDecoderStream(codecs[0]!);
+const map = new MapTransformStream((x: number) => String(x));
+const filter = new FilterTransformStream((x: number) => x > 0);
+const take = new TakeTransformStream<number>(2);
+const drop = new DropTransformStream<number>(1);
+const flatMap = new FlatMapTransformStream((x: number) => [x, x]);
+const chunk = new ChunkTransformStream<number>(2);
+
+void [enc, dec, map, filter, take, drop, flatMap, chunk];
+`,
+  );
+  runNode([tscScript, "--noEmit", "-p", join(consumerDir, "tsconfig.json")], consumerDir);
+  console.log("All consumer smoke tests passed!");
+}
+finally {
+  rmSync(tempRoot, { recursive: true, force: true });
+}

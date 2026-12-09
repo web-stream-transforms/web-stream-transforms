@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Run checks and tests
+    permissions:
+      contents: read
+      pull-requests: write
+    if: |
+      github.event_name == 'push'
+      || (github.event.pull_request.draft == false && !startsWith(github.head_ref, 'doc'))
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: 'npm'
+          cache-dependency-path: '**/package-lock.json'
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
+      - name: Smoke test (packed packages)
+        run: npm run test:smoke
+      - name: Run Vitest
+        id: vitest
+        run: npx vitest run --coverage.enabled true --coverage.reporter=json-summary --coverage.reporter=json --coverage.reportsDirectory=coverage --coverage.thresholds.lines=100
+      - name: Show coverage
+        if: ${{ github.event_name == 'pull_request' && !cancelled() && steps.vitest.outcome != 'skipped' }}
+        uses: davelosert/vitest-coverage-report-action@v2
+        with:
+          threshold-icons: "{0: '🔴', 80: '🟠', 90: '🟡', 100: '🟢'}"
+
+  docs-lint:
+    name: Lint documentation
+    permissions:
+      contents: read
+    if: |
+      github.event_name == 'pull_request'
+      && github.event.pull_request.draft == false
+      && startsWith(github.head_ref, 'doc')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: 'npm'
+          cache-dependency-path: '**/package-lock.json'
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint Markdown
+        run: npx eslint --flag unstable_native_nodejs_ts_config "**/*.md"

@@ -1,0 +1,144 @@
+name: Publish packages
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run publish steps with --dry-run'
+        type: boolean
+        default: false
+
+jobs:
+  publish:
+    name: Build, test, and stage packages to npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: 'npm'
+          cache-dependency-path: '**/package-lock.json'
+      - name: Ensure latest npm (>= 11.15.0 for staged publishing)
+        run: npm install -g npm@latest && node -v && npm -v
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
+      - name: Smoke test (packed packages)
+        run: npm run test:smoke
+      - name: Run tests
+        run: npm test
+      - name: Stage packages to npm
+        env:
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        run: |
+          mapfile -t packages < <(node -e '
+            const fs = require("node:fs");
+            const pkgs = fs.readdirSync("packages", { withFileTypes: true })
+              .filter(d => d.isDirectory())
+              .map(d => JSON.parse(fs.readFileSync(`packages/${d.name}/package.json`, "utf8")).name)
+              .sort((a, b) => a.localeCompare(b));
+            console.log(pkgs.join("\n"));
+          ')
+          failed=()
+          for pkg in "${packages[@]}"; do
+            version=$(node -p "require('./packages/${pkg#*/}/package.json').version")
+            if npm view "${pkg}@${version}" version >/dev/null 2>&1; then
+              echo "Skipping ${pkg}@${version} (already published)"
+              continue
+            fi
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "Dry-run staging ${pkg}@${version}..."
+              if ! npm stage publish -w "$pkg" --provenance --dry-run; then
+                echo "::error::Failed to dry-run stage ${pkg}@${version}"
+                failed+=("${pkg}@${version}")
+              fi
+            else
+              echo "Staging ${pkg}@${version}..."
+              if ! npm stage publish -w "$pkg" --provenance; then
+                if ! npm view "${pkg}" name >/dev/null 2>&1; then
+                  echo "::error::Failed to stage ${pkg}@${version}. ${pkg} does not exist on npm yet; run an initial publish and configure Trusted Publisher on npmjs.com first."
+                else
+                  echo "::error::Failed to stage ${pkg}@${version}"
+                fi
+                failed+=("${pkg}@${version}")
+              fi
+            fi
+          done
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Failed packages: ${failed[*]}"
+            exit 1
+          fi
+
+  publish-github-packages:
+    name: Publish packages to GitHub Packages
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: 'npm'
+          cache-dependency-path: '**/package-lock.json'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@web-stream-transforms'
+      - name: Install dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Publish packages to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        run: |
+          mapfile -t packages < <(node -e '
+            const fs = require("node:fs");
+            const pkgs = fs.readdirSync("packages", { withFileTypes: true })
+              .filter(d => d.isDirectory())
+              .map(d => JSON.parse(fs.readFileSync(`packages/${d.name}/package.json`, "utf8")).name)
+              .sort((a, b) => a.localeCompare(b));
+            console.log(pkgs.join("\n"));
+          ')
+          failed=()
+          for pkg in "${packages[@]}"; do
+            version=$(node -p "require('./packages/${pkg#*/}/package.json').version")
+            if npm view "${pkg}@${version}" version --registry=https://npm.pkg.github.com >/dev/null 2>&1; then
+              echo "Skipping ${pkg}@${version} (already published to GitHub Packages)"
+              continue
+            fi
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "Dry-run publishing ${pkg}@${version} to GitHub Packages..."
+              if ! npm publish -w "$pkg" --registry=https://npm.pkg.github.com --dry-run; then
+                echo "::error::Failed to dry-run publish ${pkg}@${version} to GitHub Packages"
+                failed+=("${pkg}@${version}")
+              fi
+            else
+              echo "Publishing ${pkg}@${version} to GitHub Packages..."
+              if ! npm publish -w "$pkg" --registry=https://npm.pkg.github.com; then
+                echo "::error::Failed to publish ${pkg}@${version} to GitHub Packages"
+                failed+=("${pkg}@${version}")
+              fi
+            fi
+          done
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Failed GitHub Packages publish: ${failed[*]}"
+            exit 1
+          fi
