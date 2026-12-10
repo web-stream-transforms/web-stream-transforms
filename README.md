@@ -11,6 +11,7 @@ Small, composable, zero-dependency `TransformStream` utilities for the [Web Stre
 | --- | --- | --- | --- |
 | [`@web-stream-transforms/helpers`](./packages/helpers) | [![npm](https://img.shields.io/npm/v/@web-stream-transforms/helpers)](https://www.npmjs.com/package/@web-stream-transforms/helpers) | `./binary`, `./text` | Generic (`Map`, `Filter`, `Take`, `TakeWhile`, `Drop`, `DropWhile`, `FlatMap`, `Scan`, `Tap`, `Chunk`, plus `Partition` for predicate-based two-way splits), binary (`BinaryChunk`, `BinaryTake`, `BinaryDrop`, `BinarySplit`), and text (`TextLine`, `TextSplit`, `TextJoin`) transforms. |
 | [`@web-stream-transforms/base-n`](./packages/base-n) | [![npm](https://img.shields.io/npm/v/@web-stream-transforms/base-n)](https://www.npmjs.com/package/@web-stream-transforms/base-n) | `./hex`, `./base32`, `./base58`, `./base64`, `./base85` | Pluggable `BaseNEncoderStream` / `BaseNDecoderStream` with Base16 (Hex), Base32 (RFC 4648 / Crockford), Base58 / Base58Check, Base64 / Base64URL, and Base85 (Ascii85 / Z85 / RFC 1924 alphabet) codecs. |
+| [`@web-stream-transforms/digest`](./packages/digest) | [![npm](https://img.shields.io/npm/v/@web-stream-transforms/digest)](https://www.npmjs.com/package/@web-stream-transforms/digest) | `./sha256`, `./crc32`, `./crc32c` | Passthrough `DigestTransformStream` with pluggable algorithms (SHA-256, CRC32, CRC32C) that computes an incremental digest over a byte stream and exposes it as a promise. |
 
 ## Features
 
@@ -22,7 +23,7 @@ Small, composable, zero-dependency `TransformStream` utilities for the [Web Stre
 ## Install
 
 ```sh
-npm install @web-stream-transforms/helpers @web-stream-transforms/base-n
+npm install @web-stream-transforms/helpers @web-stream-transforms/base-n @web-stream-transforms/digest
 ```
 
 Each package is published independently, so you can install only what you need.
@@ -73,10 +74,23 @@ const records = response.body!
   .pipeThrough(new BaseNDecoderStream(base64(), { mode: "record" }));
 ```
 
+### Incremental Hashing & Checksums (`@web-stream-transforms/digest`)
+
+```ts
+import { DigestTransformStream, sha256 } from "@web-stream-transforms/digest";
+
+// Pass bytes through unchanged while computing their SHA-256 digest
+// (crypto.subtle.digest() is one-shot and cannot hash a stream incrementally)
+const stream = new DigestTransformStream(sha256());
+const passthrough = response.body!.pipeThrough(stream);
+const digestBytes = await stream.digest; // Uint8Array, resolves when the input ends
+```
+
 See each package's README for full API details and options:
 
 - [`packages/helpers/README.md`](./packages/helpers/README.md)
 - [`packages/base-n/README.md`](./packages/base-n/README.md)
+- [`packages/digest/README.md`](./packages/digest/README.md)
 
 ## Development
 

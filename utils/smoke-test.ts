@@ -11,6 +11,7 @@ const tscScript = resolve(rootDir, "node_modules", "typescript", "bin", "tsc");
 const packages = [
   "helpers",
   "base-n",
+  "digest",
 ];
 
 function runNpm(args: string[], cwd: string, cacheDir: string): string {
@@ -120,7 +121,20 @@ import { base32 as subBase32 } from "@web-stream-transforms/base-n/base32";
 import { base58 as subBase58 } from "@web-stream-transforms/base-n/base58";
 import { base64 as subBase64, decode as subBase64Decode, encode as subBase64Encode } from "@web-stream-transforms/base-n/base64";
 import { base85 as subBase85 } from "@web-stream-transforms/base-n/base85";
+import {
+  DigestTransformStream,
+  crc32,
+  crc32c,
+  digest,
+  sha256,
+} from "@web-stream-transforms/digest";
+import { sha256 as subSha256, digest as subSha256Digest } from "@web-stream-transforms/digest/sha256";
+import { crc32 as subCrc32 } from "@web-stream-transforms/digest/crc32";
+import { crc32c as subCrc32c, digest as subCrc32cDigest } from "@web-stream-transforms/digest/crc32c";
 
+assert.equal(subSha256().name, sha256().name);
+assert.equal(subCrc32().name, crc32().name);
+assert.equal(subCrc32c().name, crc32c().name);
 assert.equal(subHex().name, hex().name);
 assert.equal(subBase32().name, base32().name);
 assert.equal(subBase58().name, base58().name);
@@ -228,6 +242,31 @@ const subShorthandDecoded = await Array.fromAsync(
   from(["Zg"]).pipeThrough(subBase64Decode()),
 );
 assert.equal(decoder.decode(Buffer.concat(subShorthandDecoded)), "f");
+
+const digestStream = new DigestTransformStream(sha256());
+const digestPassthrough = await Array.fromAsync(
+  from([encoder.encode("ab"), encoder.encode("c")]).pipeThrough(digestStream),
+);
+assert.equal(decoder.decode(Buffer.concat(digestPassthrough)), "abc");
+assert.deepEqual(
+  await digestStream.digest,
+  new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode("abc"))),
+);
+
+const crcStream = digest(crc32());
+await Array.fromAsync(from([encoder.encode("123456789")]).pipeThrough(crcStream));
+assert.deepEqual(await crcStream.digest, new Uint8Array([0xcb, 0xf4, 0x39, 0x26]));
+
+const subDigestStream = subSha256Digest();
+await Array.fromAsync(from([encoder.encode("abc")]).pipeThrough(subDigestStream));
+assert.deepEqual(
+  await subDigestStream.digest,
+  new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode("abc"))),
+);
+
+const subCrc32cStream = subCrc32cDigest();
+await Array.fromAsync(from([encoder.encode("123456789")]).pipeThrough(subCrc32cStream));
+assert.deepEqual(await subCrc32cStream.digest, new Uint8Array([0xe3, 0x06, 0x92, 0x83]));
 console.log("ESM smoke test passed.");
 `,
   );
@@ -247,6 +286,10 @@ const specifiers = [
   "@web-stream-transforms/base-n/base58",
   "@web-stream-transforms/base-n/base64",
   "@web-stream-transforms/base-n/base85",
+  "@web-stream-transforms/digest",
+  "@web-stream-transforms/digest/sha256",
+  "@web-stream-transforms/digest/crc32",
+  "@web-stream-transforms/digest/crc32c",
 ];
 for (const s of specifiers) {
   const mod = require(s);
@@ -316,6 +359,30 @@ import { base32 as subBase32 } from "@web-stream-transforms/base-n/base32";
 import { base58 as subBase58 } from "@web-stream-transforms/base-n/base58";
 import { base64 as subBase64, decode as subBase64Decode, encode as subBase64Encode } from "@web-stream-transforms/base-n/base64";
 import { base85 as subBase85 } from "@web-stream-transforms/base-n/base85";
+import {
+  DigestTransformStream,
+  crc32,
+  crc32c,
+  digest,
+  sha256,
+} from "@web-stream-transforms/digest";
+import type { DigestAlgorithm, DigestTransformStreamOptions } from "@web-stream-transforms/digest";
+import { sha256 as subSha256, digest as subSha256Digest } from "@web-stream-transforms/digest/sha256";
+import { crc32 as subCrc32, digest as subCrc32Digest } from "@web-stream-transforms/digest/crc32";
+import { crc32c as subCrc32c, digest as subCrc32cDigest } from "@web-stream-transforms/digest/crc32c";
+
+const digestAlgorithms: DigestAlgorithm[] = [sha256(), crc32(), crc32c(), subSha256(), subCrc32(), subCrc32c()];
+const digestStreamInstance = new DigestTransformStream(digestAlgorithms[0]!);
+const digestPromise: Promise<Uint8Array> = digestStreamInstance.digest;
+const digestOptions: DigestTransformStreamOptions = {
+  onDigest: (bytes: Uint8Array) => {
+    void bytes;
+  },
+};
+const digestShorthand = digest(crc32(), digestOptions);
+const subSha256DigestStream = subSha256Digest();
+const subCrc32DigestStream = subCrc32Digest();
+const subCrc32cDigestStream = subCrc32cDigest();
 
 const codecs: BaseNCodec[] = [
   hex(),
@@ -400,7 +467,7 @@ const textLine = new TextLineTransformStream();
 const textSplit = new TextSplitTransformStream(",");
 const textJoin = new TextJoinTransformStream(",");
 
-void [enc, dec, shorthandEnc, shorthandDec, subShorthandEnc, subShorthandDec, subShorthandViewEnc, subShorthandBytesDec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk, partitionGuard, partitionGuardStrings, partitionGuardNumbers, isStringValue, partitionGenericGuard, partitionGenericGuardStrings, partitionGenericGuardNumbers, partitionInlineGenericGuard, partitionInlineGenericGuardStrings, partitionInlineGenericGuardNumbers, partitionInlineGenericGuardNumbersRoundTrip, partitionPlain, partitionStream, partitionStreamMatched, partitionStreamUnmatched, partitionPlainStream, partitionPlainMatched, partitionPlainUnmatched, partitionPlainUnmatchedRoundTrip, partitionGuardOptions, binChunk, binTake, binDrop, binSplit, textLine, textSplit, textJoin];
+void [enc, dec, shorthandEnc, shorthandDec, subShorthandEnc, subShorthandDec, subShorthandViewEnc, subShorthandBytesDec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk, partitionGuard, partitionGuardStrings, partitionGuardNumbers, isStringValue, partitionGenericGuard, partitionGenericGuardStrings, partitionGenericGuardNumbers, partitionInlineGenericGuard, partitionInlineGenericGuardStrings, partitionInlineGenericGuardNumbers, partitionInlineGenericGuardNumbersRoundTrip, partitionPlain, partitionStream, partitionStreamMatched, partitionStreamUnmatched, partitionPlainStream, partitionPlainMatched, partitionPlainUnmatched, partitionPlainUnmatchedRoundTrip, partitionGuardOptions, binChunk, binTake, binDrop, binSplit, textLine, textSplit, textJoin, digestAlgorithms, digestStreamInstance, digestPromise, digestOptions, digestShorthand, subSha256DigestStream, subCrc32DigestStream, subCrc32cDigestStream];
 `,
   );
   runNode([tscScript, "--noEmit", "-p", join(consumerDir, "tsconfig.json")], consumerDir);
