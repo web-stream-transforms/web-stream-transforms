@@ -7,7 +7,7 @@ Composable, tree-shakeable Web Streams `TransformStream` codecs for **Base16 (He
 - **Pluggable codec architecture**: only two stream classes (`BaseNEncoderStream` and `BaseNDecoderStream`) paired with tree-shakeable codec factories (`hex`, `base32`, `base58`, `base64`, `base85`) or custom `BaseNCodec` implementations.
 - **Zero external runtime dependencies**: built exclusively on the Web Streams API and Web Crypto API (`crypto.subtle.digest` for Base58Check).
 - **Chunk-boundary invariant**: fixed-block codecs (`hex`, `base32`, `base64`, `base85`) stream in O(1) memory regardless of how input is split across chunks.
-- **Direct byte-stream decoding**: `BaseNDecoderStream` accepts both `string` and `BufferSource` (`Uint8Array` / `ArrayBufferView` / `ArrayBuffer`), so `fetch().body` can be piped directly without an intermediate `TextDecoderStream`.
+- **Direct byte-stream decoding**: `BaseNDecoderStream` accepts both `string` and `AllowSharedBufferSource` (`Uint8Array` / `ArrayBufferView` / `ArrayBuffer` / `SharedArrayBuffer`), so `fetch().body` can be piped directly without an intermediate `TextDecoderStream`.
 - **Record mode**: `{ mode: "record" }` encodes or decodes each chunk independently — ideal for streaming sequences of Base58 hashes, keys, or addresses in O(1) memory.
 
 ## Requirements
@@ -36,7 +36,7 @@ import {
 } from "@web-stream-transforms/base-n";
 
 // Base64URL without padding
-const encoded = byteStream.pipeThrough(
+const encoded = encodedByteStream.pipeThrough(
   new BaseNEncoderStream(base64({ alphabet: "base64url", omitPadding: true })),
 );
 
@@ -46,12 +46,12 @@ const decoded = response.body!.pipeThrough(
 );
 
 // PEM / MIME line wrapping (64 or 76 characters per line)
-const pemBody = byteStream.pipeThrough(
+const pemBody = pemByteStream.pipeThrough(
   new BaseNEncoderStream(base64(), { lineLength: 64, lineSeparator: "\n" }),
 );
 
 // Base32 (RFC 4648, base32hex, or Crockford)
-const crockford = byteStream.pipeThrough(
+const crockford = crockfordByteStream.pipeThrough(
   new BaseNEncoderStream(base32({ alphabet: "crockford" })),
 );
 
@@ -64,8 +64,8 @@ const addresses = payloadStream.pipeThrough(
 );
 
 // Hex (Base16) & Base85 (Ascii85 / Z85 / RFC 1924)
-const upperHex = byteStream.pipeThrough(new BaseNEncoderStream(hex({ case: "upper" })));
-const ascii85 = byteStream.pipeThrough(new BaseNEncoderStream(base85({ delimiters: true })));
+const upperHex = hexByteStream.pipeThrough(new BaseNEncoderStream(hex({ case: "upper" })));
+const ascii85 = ascii85ByteStream.pipeThrough(new BaseNEncoderStream(base85({ delimiters: true })));
 ```
 
 ### Shorthand factories
@@ -75,8 +75,10 @@ The root `encode()` / `decode()` factories are shorthand for the two stream clas
 ```ts
 import { base64, decode, encode } from "@web-stream-transforms/base-n";
 
-const shorthandEncoded = byteStream.pipeThrough(encode(base64(), { lineLength: 64 }));
-const shorthandDecoded = byteStream.pipeThrough(decode<Uint8Array>(base64(), { mode: "record" }));
+const shorthandEncoded = shorthandByteStream.pipeThrough(encode(base64(), { lineLength: 64 }));
+// Record mode treats each chunk as one complete record, so the input must
+// already be framed (here: one Base64 string per chunk).
+const shorthandDecoded = base64RecordStream.pipeThrough(decode<string>(base64(), { mode: "record" }));
 ```
 
 Each codec subpath also provides `encode()` / `decode()` that take codec options and stream options together in one call, so you do not need to remember which option belongs to which factory:
@@ -86,8 +88,8 @@ import { decode, encode } from "@web-stream-transforms/base-n/base64";
 
 // `omitPadding` is a codec option and `lineLength` is a stream option,
 // merged into a single options object here.
-const codecEncoded = byteStream.pipeThrough(encode({ omitPadding: true, lineLength: 64 }));
-const codecDecoded = byteStream.pipeThrough(decode<Uint8Array>({ mode: "record" }));
+const codecEncoded = codecByteStream.pipeThrough(encode({ omitPadding: true, lineLength: 64 }));
+const codecDecoded = codecRecordStream.pipeThrough(decode<string>({ mode: "record" }));
 ```
 
 ## Codecs
@@ -110,7 +112,7 @@ const codecDecoded = byteStream.pipeThrough(decode<Uint8Array>({ mode: "record" 
   - `variant: "ascii85"`: Adobe Ascii85 (`z` shorthand for 4 zero bytes, optional `<~...~>` delimiters).
   - `variant: "z85"`: ZeroMQ Z85. Input chunks may be split across arbitrary boundaries during streaming, but total length must be a multiple of 4 bytes when encoding (`RangeError` on flush) and a multiple of 5 characters when decoding (`SyntaxError` on flush).
   - `variant: "rfc1924"`: Uses the RFC 1924 alphabet with 4-byte block encoding (compatible with Python `base64.b85encode` and Git binary diffs), **not** RFC 1924 §4's whole-128-bit IPv6 integer encoding.
-- **Whitespace & Errors**: `ignoreWhitespace` skips ASCII whitespace (` `, `\t`, `\n`, `\f`, `\r`) during decoding. Malformed encoded input throws `SyntaxError`; invalid stream/codec options throw `RangeError`; non-`BufferSource` encoder inputs throw `TypeError`.
+- **Whitespace & Errors**: `ignoreWhitespace` skips ASCII whitespace (` `, `\t`, `\n`, `\f`, `\r`) during decoding. Malformed encoded input throws `SyntaxError`; invalid stream/codec options throw `RangeError`; non-`AllowSharedBufferSource` encoder inputs throw `TypeError`.
 
 ## Subpath Exports
 
@@ -135,11 +137,15 @@ Individual codec factories can also be imported directly via subpaths. Each subp
 
 ## Development
 
+From the repository root:
+
 ```sh
 npm install
 npm run lint
 npm run typecheck
 npm run build
+npm test
+npm run test:smoke
 ```
 
 ## License
