@@ -33,14 +33,26 @@ class Crc32Hasher implements DigestHasher {
   }
 }
 
+// Tables are built lazily on first use and cached per polynomial, so creating
+// an algorithm (or importing this module) stays cheap and side-effect free.
+const tables = new Map<number, Uint32Array>();
+
+function getTable(reflectedPolynomial: number): Uint32Array {
+  let table = tables.get(reflectedPolynomial);
+  if (table === undefined) {
+    table = buildTable(reflectedPolynomial);
+    tables.set(reflectedPolynomial, table);
+  }
+  return table;
+}
+
 /** Creates a reflected CRC-32 variant algorithm (init/final XOR `0xFFFFFFFF`) for the given polynomial. */
 export function createCrc32Algorithm(name: string, reflectedPolynomial: number): DigestAlgorithm {
-  const table = buildTable(reflectedPolynomial);
   return {
     name,
     byteLength: 4,
     create(): DigestHasher {
-      return new Crc32Hasher(table);
+      return new Crc32Hasher(getTable(reflectedPolynomial));
     },
   };
 }
