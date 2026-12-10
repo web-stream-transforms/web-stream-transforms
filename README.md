@@ -82,8 +82,8 @@ import { DigestTransformStream, sha256 } from "@web-stream-transforms/digest";
 // Pass bytes through unchanged while computing their SHA-256 digest
 // (crypto.subtle.digest() is one-shot and cannot hash a stream incrementally)
 const stream = new DigestTransformStream(sha256());
-const passthrough = response.body!.pipeThrough(stream);
-const digestBytes = await stream.digest; // Uint8Array, resolves when the input ends
+await response.body!.pipeThrough(stream).pipeTo(cacheWritable);
+const digestBytes = await stream.digest; // Uint8Array, resolves once the input ends
 ```
 
 See each package's README for full API details and options:
