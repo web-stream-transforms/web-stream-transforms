@@ -21,3 +21,11 @@ export class FilterTransformStream<Chunk> extends TransformStream<Chunk, Chunk> 
     }, options.writableStrategy, options.readableStrategy);
   }
 }
+
+/** Shorthand factory for {@link FilterTransformStream}. */
+export function filter<Chunk>(
+  predicate: (chunk: Chunk) => boolean | PromiseLike<boolean>,
+  options?: TransformStreamOptions<Chunk, Chunk>,
+): FilterTransformStream<Chunk> {
+  return new FilterTransformStream(predicate, options);
+}

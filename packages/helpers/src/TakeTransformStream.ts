@@ -30,3 +30,11 @@ export class TakeTransformStream<Chunk> extends TransformStream<Chunk, Chunk> {
     }, options.writableStrategy, options.readableStrategy);
   }
 }
+
+/** Shorthand factory for {@link TakeTransformStream}. */
+export function take<Chunk>(
+  count: number,
+  options?: TransformStreamOptions<Chunk, Chunk>,
+): TakeTransformStream<Chunk> {
+  return new TakeTransformStream(count, options);
+}

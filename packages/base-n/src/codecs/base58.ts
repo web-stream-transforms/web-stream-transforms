@@ -1,4 +1,12 @@
-import type { BaseNCodec, BaseNDecoderState, BaseNEncoderState } from "../types.js";
+import { BaseNDecoderStream } from "../BaseNDecoderStream.js";
+import { BaseNEncoderStream } from "../BaseNEncoderStream.js";
+import type {
+  BaseNCodec,
+  BaseNDecoderState,
+  BaseNDecoderStreamOptions,
+  BaseNEncoderState,
+  BaseNEncoderStreamOptions,
+} from "../types.js";
 import { concatBytes, EMPTY_BYTES, getCodeAt, getInputLength, isAsciiWhitespace, validateAsciiAlphabet } from "../utils.js";
 
 /** Standard Base58 alphabet presets. */
@@ -41,6 +49,14 @@ export interface Base58CodecOptions {
   /** Whether to ignore ASCII whitespace during decoding. Defaults to `false`. */
   ignoreWhitespace?: boolean
 }
+
+/** Combined codec and encoder stream options for the Base58 `encode()` shorthand. */
+export interface Base58EncodeOptions<Input extends AllowSharedBufferSource = Uint8Array>
+  extends Base58CodecOptions, BaseNEncoderStreamOptions<Input> {}
+
+/** Combined codec and decoder stream options for the Base58 `decode()` shorthand. */
+export interface Base58DecodeOptions<Input extends string | AllowSharedBufferSource = string>
+  extends Base58CodecOptions, BaseNDecoderStreamOptions<Input> {}
 
 function resolveBase58Alphabet(option: Base58AlphabetPreset | (string & {}) | undefined): string {
   if (option === undefined || option === "bitcoin") {
@@ -246,4 +262,18 @@ export function base58(options: Base58CodecOptions = {}): BaseNCodec {
       };
     },
   };
+}
+
+/** Shorthand for `new BaseNEncoderStream(base58(options), options)`. */
+export function encode<Input extends AllowSharedBufferSource = Uint8Array>(
+  options: Base58EncodeOptions<Input> = {},
+): BaseNEncoderStream<Input> {
+  return new BaseNEncoderStream(base58(options), options);
+}
+
+/** Shorthand for `new BaseNDecoderStream(base58(options), options)`. */
+export function decode<Input extends string | AllowSharedBufferSource = string>(
+  options: Base58DecodeOptions<Input> = {},
+): BaseNDecoderStream<Input> {
+  return new BaseNDecoderStream(base58(options), options);
 }

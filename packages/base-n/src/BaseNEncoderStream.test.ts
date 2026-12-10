@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BaseNEncoderStream } from "./BaseNEncoderStream.js";
+import { BaseNEncoderStream, encode } from "./BaseNEncoderStream.js";
 import { base58 } from "./codecs/base58.js";
 import { base64 } from "./codecs/base64.js";
 import { hex } from "./codecs/hex.js";
@@ -96,6 +96,14 @@ describe("BaseNEncoderStream", () => {
     const bytes = new Uint8Array([5, 42, 255]);
     const encoded = (await collect(streamFrom([bytes]).pipeThrough(new BaseNEncoderStream(customCodec)))).join("");
     expect(encoded).toBe("005042255");
+  });
+
+  it("encode() shorthand returns a configured BaseNEncoderStream", async () => {
+    expect(encode(base64())).toBeInstanceOf(BaseNEncoderStream);
+    const wrapped = (await collect(
+      streamFrom([textEncoder.encode("foobar")]).pipeThrough(encode(base64(), { lineLength: 4 })),
+    )).join("");
+    expect(wrapped).toBe("Zm9v\nYmFy");
   });
 
   it("validates stream options", () => {

@@ -78,3 +78,11 @@ export class TextSplitTransformStream extends TransformStream<string, string> {
     }, options.writableStrategy, options.readableStrategy);
   }
 }
+
+/** Shorthand factory for {@link TextSplitTransformStream}. */
+export function split(
+  delimiter: string,
+  options?: TextSplitTransformStreamOptions,
+): TextSplitTransformStream {
+  return new TextSplitTransformStream(delimiter, options);
+}

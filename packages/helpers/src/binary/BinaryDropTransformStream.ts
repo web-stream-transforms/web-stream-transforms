@@ -36,3 +36,11 @@ export class BinaryDropTransformStream<Input extends AllowSharedBufferSource = U
     }, options.writableStrategy, options.readableStrategy);
   }
 }
+
+/** Shorthand factory for {@link BinaryDropTransformStream}. */
+export function drop<Input extends AllowSharedBufferSource = Uint8Array>(
+  byteLength: number,
+  options?: TransformStreamOptions<Input, Uint8Array>,
+): BinaryDropTransformStream<Input> {
+  return new BinaryDropTransformStream(byteLength, options);
+}

@@ -26,3 +26,11 @@ export class DropWhileTransformStream<Chunk> extends TransformStream<Chunk, Chun
     }, options.writableStrategy, options.readableStrategy);
   }
 }
+
+/** Shorthand factory for {@link DropWhileTransformStream}. */
+export function dropWhile<Chunk>(
+  predicate: (chunk: Chunk) => boolean | PromiseLike<boolean>,
+  options?: TransformStreamOptions<Chunk, Chunk>,
+): DropWhileTransformStream<Chunk> {
+  return new DropWhileTransformStream(predicate, options);
+}

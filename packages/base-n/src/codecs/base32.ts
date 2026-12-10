@@ -1,4 +1,12 @@
-import type { BaseNCodec, BaseNDecoderState, BaseNEncoderState } from "../types.js";
+import { BaseNDecoderStream } from "../BaseNDecoderStream.js";
+import { BaseNEncoderStream } from "../BaseNEncoderStream.js";
+import type {
+  BaseNCodec,
+  BaseNDecoderState,
+  BaseNDecoderStreamOptions,
+  BaseNEncoderState,
+  BaseNEncoderStreamOptions,
+} from "../types.js";
 import { EMPTY_BYTES, getCodeAt, getInputLength, isAsciiWhitespace, validateAsciiAlphabet } from "../utils.js";
 
 /** Standard Base32 alphabet presets. */
@@ -40,6 +48,14 @@ export interface Base32CodecOptions {
   /** Whether to ignore ASCII whitespace during decoding. Defaults to `false`. */
   ignoreWhitespace?: boolean
 }
+
+/** Combined codec and encoder stream options for the Base32 `encode()` shorthand. */
+export interface Base32EncodeOptions<Input extends AllowSharedBufferSource = Uint8Array>
+  extends Base32CodecOptions, BaseNEncoderStreamOptions<Input> {}
+
+/** Combined codec and decoder stream options for the Base32 `decode()` shorthand. */
+export interface Base32DecodeOptions<Input extends string | AllowSharedBufferSource = string>
+  extends Base32CodecOptions, BaseNDecoderStreamOptions<Input> {}
 
 function buildBase32Lookup(alphabet: string, isCrockford: boolean, caseInsensitive: boolean): Int16Array {
   const lookup = validateAsciiAlphabet(alphabet, 32, "Base32", "=");
@@ -345,4 +361,18 @@ export function base32(options: Base32CodecOptions = {}): BaseNCodec {
       };
     },
   };
+}
+
+/** Shorthand for `new BaseNEncoderStream(base32(options), options)`. */
+export function encode<Input extends AllowSharedBufferSource = Uint8Array>(
+  options: Base32EncodeOptions<Input> = {},
+): BaseNEncoderStream<Input> {
+  return new BaseNEncoderStream(base32(options), options);
+}
+
+/** Shorthand for `new BaseNDecoderStream(base32(options), options)`. */
+export function decode<Input extends string | AllowSharedBufferSource = string>(
+  options: Base32DecodeOptions<Input> = {},
+): BaseNDecoderStream<Input> {
+  return new BaseNDecoderStream(base32(options), options);
 }

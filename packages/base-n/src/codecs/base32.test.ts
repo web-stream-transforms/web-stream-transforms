@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BaseNDecoderStream } from "../BaseNDecoderStream.js";
 import { BaseNEncoderStream } from "../BaseNEncoderStream.js";
-import { BASE32_ALPHABETS, base32 } from "./base32.js";
+import { BASE32_ALPHABETS, base32, decode as base32Decode, encode as base32Encode } from "./base32.js";
 
 const textEncoder = new TextEncoder();
 
@@ -139,5 +139,38 @@ describe("base32 codec", () => {
     await expect(decode(base32(), "!")).rejects.toThrow(SyntaxError);
     await expect(decode(base32(), "\u0080")).rejects.toThrow(SyntaxError);
     expect(() => base32({ lastChunkHandling: "bad" as "loose" })).toThrow(RangeError);
+  });
+
+  it("encode()/decode() shorthands merge codec and stream options in one call", async () => {
+    expect(base32Encode()).toBeInstanceOf(BaseNEncoderStream);
+    expect(base32Decode()).toBeInstanceOf(BaseNDecoderStream);
+
+    const encodedParts: string[] = [];
+    for await (const part of streamFrom([textEncoder.encode("foobar")]).pipeThrough(
+      base32Encode({ omitPadding: true, lineLength: 4 }),
+    )) {
+      encodedParts.push(part);
+    }
+    expect(encodedParts.join("")).toBe("MZXW\n6YTB\nOI");
+
+    const decodedParts: Uint8Array[] = [];
+    for await (const part of streamFrom(["MZXW6===", "MZXW6YQ="]).pipeThrough(base32Decode({ mode: "record" }))) {
+      decodedParts.push(part);
+    }
+    expect(decodedParts).toEqual([textEncoder.encode("foo"), textEncoder.encode("foob")]);
+
+    const viewEncoded: string[] = [];
+    for await (const part of streamFrom([new DataView(textEncoder.encode("foo").buffer)]).pipeThrough(
+      base32Encode<DataView>(),
+    )) {
+      viewEncoded.push(part);
+    }
+    expect(viewEncoded.join("")).toBe("MZXW6===");
+
+    const byteDecoded: Uint8Array[] = [];
+    for await (const part of streamFrom([textEncoder.encode("MZXW6===")]).pipeThrough(base32Decode<Uint8Array>())) {
+      byteDecoded.push(part);
+    }
+    expect(byteDecoded).toEqual([textEncoder.encode("foo")]);
   });
 });

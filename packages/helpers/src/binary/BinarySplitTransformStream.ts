@@ -125,3 +125,11 @@ export class BinarySplitTransformStream<Input extends AllowSharedBufferSource = 
     }, options.writableStrategy, options.readableStrategy);
   }
 }
+
+/** Shorthand factory for {@link BinarySplitTransformStream}. */
+export function split<Input extends AllowSharedBufferSource = Uint8Array>(
+  delimiter: AllowSharedBufferSource,
+  options?: BinarySplitTransformStreamOptions<Input>,
+): BinarySplitTransformStream<Input> {
+  return new BinarySplitTransformStream(delimiter, options);
+}

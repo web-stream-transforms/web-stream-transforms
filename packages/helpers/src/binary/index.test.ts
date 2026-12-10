@@ -4,6 +4,10 @@ import {
   BinaryDropTransformStream,
   BinarySplitTransformStream,
   BinaryTakeTransformStream,
+  chunk,
+  drop,
+  split,
+  take,
 } from "./index.js";
 
 function streamFrom<T>(items: readonly T[]): ReadableStream<T> {
@@ -34,6 +38,24 @@ describe("@web-stream-transforms/helpers/binary", () => {
         .pipeThrough(new BinaryTakeTransformStream(7))
         .pipeThrough(new BinaryChunkTransformStream(3))
         .pipeThrough(new BinarySplitTransformStream(new Uint8Array([0]))),
+    );
+
+    expect(records).toEqual([new Uint8Array([1, 2]), new Uint8Array([3, 4, 5])]);
+  });
+
+  it("exposes shorthand factory functions returning matching binary TransformStream instances", async () => {
+    expect(chunk(3)).toBeInstanceOf(BinaryChunkTransformStream);
+    expect(take(7)).toBeInstanceOf(BinaryTakeTransformStream);
+    expect(drop(2)).toBeInstanceOf(BinaryDropTransformStream);
+    expect(split(new Uint8Array([0]))).toBeInstanceOf(BinarySplitTransformStream);
+
+    const payload = new Uint8Array([0xff, 0xff, 1, 2, 0, 3, 4, 5, 0, 99]);
+    const records = await collect(
+      streamFrom([payload.subarray(0, 4), payload.subarray(4)])
+        .pipeThrough(drop(2))
+        .pipeThrough(take(7))
+        .pipeThrough(chunk(3))
+        .pipeThrough(split(new Uint8Array([0]))),
     );
 
     expect(records).toEqual([new Uint8Array([1, 2]), new Uint8Array([3, 4, 5])]);

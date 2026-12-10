@@ -22,3 +22,11 @@ export class FlatMapTransformStream<Input, Output> extends TransformStream<Input
     }, options.writableStrategy, options.readableStrategy);
   }
 }
+
+/** Shorthand factory for {@link FlatMapTransformStream}. */
+export function flatMap<Input, Output>(
+  mapper: (chunk: Input) => Iterable<Output> | AsyncIterable<Output> | PromiseLike<Iterable<Output> | AsyncIterable<Output>>,
+  options?: TransformStreamOptions<Input, Output>,
+): FlatMapTransformStream<Input, Output> {
+  return new FlatMapTransformStream(mapper, options);
+}
