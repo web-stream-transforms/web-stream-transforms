@@ -16,7 +16,7 @@ Small, composable, zero-dependency `TransformStream` utilities for the [Web Stre
 ## Features
 
 - **Zero runtime dependencies**: Built exclusively on standard Web APIs (`Web Streams API`, and `Web Crypto API` for Base58Check).
-- **Composable by default**: Standard `TransformStream` subclasses that chain cleanly with `.pipeThrough()`.
+- **Composable by default**: Standard `TransformStream` subclasses that chain cleanly with `.pipeThrough()` (plus `PartitionStream`, which splits one stream into two outputs instead).
 - **TypeScript-first & tree-shakeable**: Full `.d.ts` declarations, `sideEffects: false`, ESM-native with Node.js 24+ `require()` compatibility.
 - **Chunk-boundary safe**: Streaming codecs, line/delimiter splitters, and binary re-chunkers handle arbitrary chunk splits cleanly.
 
@@ -60,15 +60,15 @@ import { BaseNDecoderStream, BaseNEncoderStream, base64 } from "@web-stream-tran
 import { TextLineTransformStream } from "@web-stream-transforms/helpers/text";
 
 // Encode binary chunks into 64-character PEM-wrapped Base64 lines
-const pemBody = byteStream.pipeThrough(
+const pemBody = pemByteStream.pipeThrough(
   new BaseNEncoderStream(base64(), { lineLength: 64, lineSeparator: "\n" }),
 );
 
 // Decode Base64 directly from a fetch() byte stream (no TextDecoderStream required)
-const decoded = response.body!.pipeThrough(new BaseNDecoderStream(base64()));
+const decoded = base64Response.body!.pipeThrough(new BaseNDecoderStream(base64()));
 
 // Decode line-delimited Base64 records independently in O(1) memory
-const records = response.body!
+const records = recordsResponse.body!
   .pipeThrough(new TextDecoderStream())
   .pipeThrough(new TextLineTransformStream({ maxLineLength: 64 * 1024 }))
   .pipeThrough(new BaseNDecoderStream(base64(), { mode: "record" }));

@@ -46,8 +46,14 @@ The root `digest()` factory is shorthand for the stream class, for any algorithm
 import { crc32c, digest } from "@web-stream-transforms/digest";
 import { digest as sha256Digest } from "@web-stream-transforms/digest/sha256";
 
-const checksummed = byteStream.pipeThrough(digest(crc32c()));
-const hashed = byteStream.pipeThrough(sha256Digest({
+// Keep a reference to the stream (or use `onDigest`): the checksum is only
+// available from `checksumStream.digest` / the callback, and the readable
+// side must be consumed to the end for the digest to settle.
+const checksumStream = digest(crc32c());
+await checksumByteStream.pipeThrough(checksumStream).pipeTo(checksumWritable);
+const checksumBytes = await checksumStream.digest; // Uint8Array (4 bytes)
+
+const hashed = hashByteStream.pipeThrough(sha256Digest({
   onDigest: (bytes) => console.log("sha256 ready", bytes),
 }));
 ```
@@ -63,6 +69,8 @@ const hashed = byteStream.pipeThrough(sha256Digest({
 | Readable side is cancelled | Rejects with the cancellation reason; if the cancellation has no reason (`undefined`), rejects with an `Error` created for that purpose |
 | Cancellation arrives while the final flush is running | The flush outcome wins; the digest settles as if the cancellation had not arrived |
 | Nobody awaits `stream.digest` | No unhandled promise rejection is produced |
+
+The readable side must be consumed to the end (for example with `pipeTo()`) for the digest to settle: awaiting `stream.digest` while nobody reads the passthrough output waits forever once backpressure fills the readable queue.
 
 The optional `onDigest` callback runs exactly once, when the digest is determined and before the stream closes. It receives an independent copy of the digest bytes (mutating it does not affect `stream.digest`). If `onDigest` throws or rejects, the stream errors and `stream.digest` rejects with the same reason.
 
@@ -107,3 +115,20 @@ Hasher contract: `digest()` is called exactly once, when the input ends. Calling
 ## Performance note
 
 The algorithms are pure TypeScript implementations with no WASM and no Web Crypto dependency (Web Crypto has no incremental hashing API). This keeps the package zero-dependency and portable to every Web Streams runtime, at the cost of raw throughput compared to native or WASM implementations. For typical I/O-bound streaming workloads this is rarely the bottleneck; if you need maximum hashing throughput on huge buffers, a native/WASM hasher may be a better fit.
+
+## Development
+
+From the repository root:
+
+```sh
+npm install
+npm run lint
+npm run typecheck
+npm run build
+npm test
+npm run test:smoke
+```
+
+## License
+
+MIT

@@ -15,7 +15,7 @@ npm install @web-stream-transforms/helpers
 
 ## Usage
 
-Every transform is exported both as a shorthand factory function (`map(...)`, `filter(...)`, etc.) and as a `TransformStream` subclass (`new *TransformStream(...)`). Each shorthand factory returns an instance of its corresponding class, so behavior and `instanceof` checks are identical.
+Every transform is exported both as a shorthand factory function (`map(...)`, `filter(...)`, etc.) and as a `TransformStream` subclass (`new *TransformStream(...)`), and each shorthand factory returns an instance of its corresponding class, so behavior and `instanceof` checks are identical. The one exception is partitioning: `partition(source, predicate, options?)` and `PartitionStream` split one stream into two outputs, so they are not `TransformStream`s (see [Partitioning](#partitioning-two-outputs) below).
 
 ### Shorthand Factories
 
@@ -51,7 +51,7 @@ const frames = byteStream
 
 ### Class API
 
-Use the `*TransformStream` classes directly when you prefer standard Web Streams constructor style, want to subclass a transform, or need explicit `instanceof` checks or custom queuing strategies:
+Use the `*TransformStream` classes directly when you prefer standard Web Streams constructor style, want to subclass a transform, or need explicit `instanceof` checks (custom queuing strategies can be passed to either form via `options`):
 
 ```ts
 import {
@@ -133,9 +133,12 @@ const [strings, numbers] = partition(mixedSource, isString);
 const stream = new PartitionStream((value: number) => value > 0, {
   maxBufferedChunks: 1024,
 });
-const piping = source.pipeTo(stream.writable);
+const piping = classSource.pipeTo(stream.writable);
 const positives = stream.matched;
-const negatives = stream.unmatched;
+const nonPositives = stream.unmatched;
+// Consume both outputs concurrently, then await `piping` as well: leaving it
+// un-awaited can hide errors as unhandled rejections, while awaiting it
+// before consuming the outputs can deadlock on backpressure.
 ```
 
 Behavior notes:
@@ -172,12 +175,15 @@ All binary transforms accept any `AllowSharedBufferSource` (`Uint8Array`, `Array
 
 ## Development
 
+From the repository root:
+
 ```sh
 npm install
 npm run lint
 npm run typecheck
 npm run build
 npm test
+npm run test:smoke
 ```
 
 ## License
