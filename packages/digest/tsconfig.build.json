@@ -1,1 +1,12 @@
-{"compilerOptions":{"composite":true,"declaration":true,"noEmit":false,"outDir":"dist","rootDir":"src","tsBuildInfoFile":"./tsconfig.build.tsbuildinfo"},"exclude":["src/**/*.test.ts"],"extends":"./tsconfig.json"}
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "declaration": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "tsBuildInfoFile": "./tsconfig.build.tsbuildinfo"
+  },
+  "exclude": ["src/**/*.test.ts"]
+}
