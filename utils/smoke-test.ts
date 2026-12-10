@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -72,6 +72,32 @@ try {
     for (const file of ["README.md", "LICENSE", "CHANGELOG.md"]) {
       if (!existsSync(join(installedDir, file))) {
         throw new Error(`Missing ${file} in packed @web-stream-transforms/${pkg}`);
+      }
+    }
+  }
+
+  // Export condition order matters: resolvers pick the first matching
+  // condition, so a leading "default" would shadow "types" and break type
+  // resolution for consumers. The tsc check below cannot catch that (it falls
+  // back to the .d.ts sitting next to the resolved .js), so assert the order
+  // in the installed package.json of every packed package explicitly.
+  for (const pkg of packages) {
+    const manifestPath = join(consumerDir, "node_modules", "@web-stream-transforms", pkg, "package.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      exports?: Record<string, Record<string, string> | string>
+    };
+    for (const [subpath, target] of Object.entries(manifest.exports ?? {})) {
+      if (typeof target === "string") {
+        continue;
+      }
+      const conditions = Object.keys(target);
+      const typesIndex = conditions.indexOf("types");
+      const defaultIndex = conditions.indexOf("default");
+      if (typesIndex === -1 || (defaultIndex !== -1 && defaultIndex < typesIndex)) {
+        throw new Error(
+          `Invalid exports condition order in @web-stream-transforms/${pkg} "${subpath}": `
+          + `${conditions.join(" -> ")} (expected "types" before "default")`,
+        );
       }
     }
   }

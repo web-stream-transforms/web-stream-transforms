@@ -94,7 +94,7 @@ export class DigestTransformStream extends TransformStream<AllowSharedBufferSour
         }
       },
       cancel(reason: unknown) {
-        rejectDigest(reason === undefined ? new Error("Digest stream was cancelled without a reason") : reason);
+        rejectDigest(reason === undefined ? new Error("Digest stream was cancelled or aborted without a reason") : reason);
       },
     };
 

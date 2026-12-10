@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { toUint8Array } from "./utils.js";
 
 describe("toUint8Array", () => {
@@ -52,5 +52,31 @@ describe("toUint8Array", () => {
   it("rejects non-BufferSource inputs with a TypeError", () => {
     expect(() => toUint8Array("not-a-buffer" as unknown as AllowSharedBufferSource)).toThrow(TypeError);
     expect(() => toUint8Array(42 as unknown as AllowSharedBufferSource)).toThrow(TypeError);
+  });
+
+  it("rejects spoofed buffers that only mimic the prototype chain", () => {
+    // Brand checks (not instanceof) decide what counts as a buffer, so objects
+    // that merely inherit from ArrayBuffer/SharedArrayBuffer prototypes — the
+    // mirror image of genuine cross-realm buffers, which fail instanceof but
+    // pass the brand check — are rejected with the documented TypeError.
+    const fakeArrayBuffer = Object.create(ArrayBuffer.prototype) as AllowSharedBufferSource;
+    const fakeSharedBuffer = Object.create(SharedArrayBuffer.prototype) as AllowSharedBufferSource;
+    expect(() => toUint8Array(fakeArrayBuffer)).toThrow("Expected an AllowSharedBufferSource");
+    expect(() => toUint8Array(fakeSharedBuffer)).toThrow("Expected an AllowSharedBufferSource");
+  });
+
+  it("works in environments without SharedArrayBuffer", async () => {
+    vi.stubGlobal("SharedArrayBuffer", undefined);
+    vi.resetModules();
+    try {
+      const { toUint8Array: freshToUint8Array } = await import("./utils.js");
+      const bytes = new Uint8Array([1, 2, 3]);
+      expect(freshToUint8Array(bytes)).toBe(bytes);
+      expect(freshToUint8Array(new Uint8Array([4, 5]).buffer)).toEqual(new Uint8Array([4, 5]));
+    }
+    finally {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
   });
 });

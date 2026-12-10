@@ -13,7 +13,14 @@ export interface TransformStreamOptions<Input, Output> {
  * Calling `update()` after `digest()` is not supported.
  */
 export interface DigestHasher {
-  /** Feeds the next chunk of input bytes into the hash computation. */
+  /**
+   * Feeds the next chunk of input bytes into the hash computation.
+   *
+   * Implementations must not retain a reference to `chunk`: its contents may
+   * be mutated after this method returns (for example by a downstream consumer
+   * of the passed-through chunk), and such mutation must not affect the
+   * digest. Copy the bytes if they need to be kept beyond the call.
+   */
   update(chunk: Uint8Array): void
   /**
    * Finalizes the computation and returns the digest bytes.

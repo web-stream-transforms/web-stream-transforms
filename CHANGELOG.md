@@ -12,6 +12,10 @@ All notable changes to this project will be documented in this file.
 - Added shorthand factory functions to `@web-stream-transforms/base-n`: generic `encode` / `decode` at the root, and codec-specific `encode` / `decode` at each codec subpath (`hex`, `base32`, `base58`, `base64`, `base85`) that accept merged codec and stream options in one call.
 - Added `PartitionStream` and the `partition` shorthand to `@web-stream-transforms/helpers`: a predicate-based two-way split of one stream into `matched` and `unmatched` readable streams, evaluating the predicate exactly once per chunk, with type-guard narrowing for both outputs, backpressure that only blocks while both outputs are full, and an optional `maxBufferedChunks` per-output buffering limit. Without a type guard, both outputs keep the chunk type (no output type collapses to `never`), the queuing strategies accept the narrowed output types, and aborting the writable side errors both outputs even while a write is waiting for the outputs to unblock. The `partition` shorthand infers the chunk type from the source stream alone, so generic type guards (for example `(chunk: unknown) => chunk is string`) also narrow both outputs when passed inline.
 
+### Fixed
+
+- Fixed the `exports` condition order in `@web-stream-transforms/digest`'s `package.json` (`types` now comes before `import`/`default`, matching the other packages) so TypeScript type resolution reaches the declaration files, and made the consumer smoke test assert the condition order of every packed package. Also from the same pre-release review: CRC32/CRC32C lookup tables are now built lazily and cached instead of being rebuilt on every factory call, cross-realm `ArrayBuffer`/`SharedArrayBuffer` inputs are recognized via brand checks (so shared cross-realm inputs are copied like same-realm ones), and the `DigestHasher.update()` contract now states that implementations must not retain the chunk reference.
+
 ## [1.0.0] - 2026-12-09
 
 ### Added
