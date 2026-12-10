@@ -11,3 +11,5 @@ export { scan, ScanTransformStream } from "./ScanTransformStream.js";
 export { tap, TapTransformStream } from "./TapTransformStream.js";
 export { chunk, ChunkTransformStream } from "./ChunkTransformStream.js";
 export type { ChunkTransformStreamOptions } from "./ChunkTransformStream.js";
+export { partition, PartitionStream } from "./PartitionStream.js";
+export type { PartitionPredicate, PartitionStreamOptions } from "./PartitionStream.js";

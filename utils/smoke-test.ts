@@ -86,10 +86,12 @@ import {
   FilterTransformStream,
   FlatMapTransformStream,
   MapTransformStream,
+  PartitionStream,
   ScanTransformStream,
   TakeTransformStream,
   TakeWhileTransformStream,
   TapTransformStream,
+  partition,
 } from "@web-stream-transforms/helpers";
 import {
   BinaryChunkTransformStream,
@@ -148,6 +150,17 @@ const helperOut = await Array.fromAsync(
     .pipeThrough(new ChunkTransformStream(2)),
 );
 assert.deepEqual(helperOut, [[20, 21], [50, 51]]);
+
+const [evens, odds] = partition(from([1, 2, 3, 4, 5, 6]), v => v % 2 === 0);
+assert.deepEqual(await Array.fromAsync(evens), [2, 4, 6]);
+assert.deepEqual(await Array.fromAsync(odds), [1, 3, 5]);
+const partitionStream = new PartitionStream(v => v > 0, { maxBufferedChunks: 4 });
+const partitionWriter = partitionStream.writable.getWriter();
+await partitionWriter.write(1);
+await partitionWriter.write(-1);
+await partitionWriter.close();
+assert.deepEqual(await Array.fromAsync(partitionStream.matched), [1]);
+assert.deepEqual(await Array.fromAsync(partitionStream.unmatched), [-1]);
 
 const binaryOut = await Array.fromAsync(
   from([new Uint8Array([0, 1, 2, 10, 3, 4, 10, 99])])
@@ -268,10 +281,12 @@ console.log("CJS require() smoke test passed.");
   FilterTransformStream,
   FlatMapTransformStream,
   MapTransformStream,
+  PartitionStream,
   ScanTransformStream,
   TakeTransformStream,
   TakeWhileTransformStream,
   TapTransformStream,
+  partition,
 } from "@web-stream-transforms/helpers";
 import {
   BinaryChunkTransformStream,
@@ -335,6 +350,47 @@ const flatMap = new FlatMapTransformStream((x: number) => [x, x]);
 const scan = new ScanTransformStream((acc: number, x: number) => acc + x, 0);
 const tap = new TapTransformStream((_x: number) => {});
 const chunk = new ChunkTransformStream<number>(2);
+const partitionGuard = partition(
+  new ReadableStream<string | number>(),
+  (x): x is string => typeof x === "string",
+);
+const partitionGuardStrings: ReadableStream<string> = partitionGuard[0];
+const partitionGuardNumbers: ReadableStream<number> = partitionGuard[1];
+const isStringValue = (x: unknown): x is string => typeof x === "string";
+const partitionGenericGuard = partition(
+  new ReadableStream<string | number>(),
+  isStringValue,
+);
+const partitionGenericGuardStrings: ReadableStream<string> = partitionGenericGuard[0];
+const partitionGenericGuardNumbers: ReadableStream<number> = partitionGenericGuard[1];
+const partitionInlineGenericGuard = partition(
+  new ReadableStream<string | number>(),
+  (x: unknown): x is string => typeof x === "string",
+);
+const partitionInlineGenericGuardStrings: ReadableStream<string> = partitionInlineGenericGuard[0];
+const partitionInlineGenericGuardNumbers: ReadableStream<number> = partitionInlineGenericGuard[1];
+// The reverse assignments catch the unmatched type collapsing to unknown.
+const partitionInlineGenericGuardNumbersRoundTrip: typeof partitionInlineGenericGuard[1] = partitionInlineGenericGuardNumbers;
+const partitionPlain = partition(new ReadableStream<number>(), x => x > 0);
+const partitionStream = new PartitionStream<string | number, string>(
+  (x): x is string => typeof x === "string",
+  { maxBufferedChunks: 8 },
+);
+const partitionStreamMatched: ReadableStream<string> = partitionStream.matched;
+const partitionStreamUnmatched: ReadableStream<number> = partitionStream.unmatched;
+const partitionPlainStream = new PartitionStream<number>(x => x > 0);
+const partitionPlainMatched: ReadableStream<number> = partitionPlainStream.matched;
+const partitionPlainUnmatched: ReadableStream<number> = partitionPlainStream.unmatched;
+// The reverse assignment catches the unmatched type collapsing to never.
+const partitionPlainUnmatchedRoundTrip: typeof partitionPlainStream.unmatched = partitionPlainUnmatched;
+const partitionGuardOptions = partition(
+  new ReadableStream<string | number>(),
+  (x): x is string => typeof x === "string",
+  {
+    matchedStrategy: { size: (s: string) => s.length },
+    unmatchedStrategy: { size: (n: number) => n },
+  },
+);
 
 const binChunk = new BinaryChunkTransformStream(4);
 const binTake = new BinaryTakeTransformStream(8);
@@ -344,7 +400,7 @@ const textLine = new TextLineTransformStream();
 const textSplit = new TextSplitTransformStream(",");
 const textJoin = new TextJoinTransformStream(",");
 
-void [enc, dec, shorthandEnc, shorthandDec, subShorthandEnc, subShorthandDec, subShorthandViewEnc, subShorthandBytesDec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk, binChunk, binTake, binDrop, binSplit, textLine, textSplit, textJoin];
+void [enc, dec, shorthandEnc, shorthandDec, subShorthandEnc, subShorthandDec, subShorthandViewEnc, subShorthandBytesDec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk, partitionGuard, partitionGuardStrings, partitionGuardNumbers, isStringValue, partitionGenericGuard, partitionGenericGuardStrings, partitionGenericGuardNumbers, partitionInlineGenericGuard, partitionInlineGenericGuardStrings, partitionInlineGenericGuardNumbers, partitionInlineGenericGuardNumbersRoundTrip, partitionPlain, partitionStream, partitionStreamMatched, partitionStreamUnmatched, partitionPlainStream, partitionPlainMatched, partitionPlainUnmatched, partitionPlainUnmatchedRoundTrip, partitionGuardOptions, binChunk, binTake, binDrop, binSplit, textLine, textSplit, textJoin];
 `,
   );
   runNode([tscScript, "--noEmit", "-p", join(consumerDir, "tsconfig.json")], consumerDir);
