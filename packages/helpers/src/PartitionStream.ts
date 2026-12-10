@@ -133,10 +133,13 @@ export class PartitionStream<
     }
 
     function flushBranch(branch: Branch<Chunk>): void {
-      while (branch.queue.length > 0 && (branch.controller.desiredSize as number) > 0) {
-        // The queue only holds chunks shifted out below, so the value is present.
+      // pull() is only invoked when the stream has demand (either desiredSize > 0
+      // or a pending read with highWaterMark === 0), so always deliver at least
+      // one queued chunk, then continue while desiredSize > 0.
+      do {
+        // Callers only invoke flushBranch when branch.queue is non-empty.
         branch.controller.enqueue(branch.queue.shift() as Chunk);
-      }
+      } while (branch.queue.length > 0 && (branch.controller.desiredSize as number) > 0);
     }
 
     function closeBranch(branch: Branch<Chunk>): void {
@@ -195,14 +198,14 @@ export class PartitionStream<
           branch.controller = controller;
         },
         pull() {
-          flushBranch(branch);
-          if (branch.queue.length === 0) {
-            if (branch.closing) {
+          if (branch.queue.length > 0) {
+            flushBranch(branch);
+            if (branch.queue.length === 0 && branch.closing) {
               closeBranch(branch);
             }
-            else {
-              branch.demand = true;
-            }
+          }
+          else {
+            branch.demand = true;
           }
           notifyWaiters();
         },

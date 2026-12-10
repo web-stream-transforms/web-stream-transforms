@@ -383,9 +383,12 @@ describe("PartitionStream", () => {
     expect(settled).toBe(true);
     await waiting;
     reader.releaseLock();
-    await writer.write(4);
-    await writer.close();
+    const finishWrites = (async () => {
+      await writer.write(4);
+      await writer.close();
+    })();
     await expect(collect(stream.matched)).resolves.toEqual([2, 4]);
+    await finishWrites;
     await expect(collect(stream.unmatched)).resolves.toEqual([1, 3]);
   });
 
@@ -593,6 +596,73 @@ describe("PartitionStream", () => {
     expect(size).toHaveBeenCalledWith(2);
     await writer.close();
     await expect(collect(stream.matched)).resolves.toEqual([2, 2]);
+    await expect(collect(stream.unmatched)).resolves.toEqual([]);
+  });
+
+  it("delivers queued and subsequent chunks when readable strategies use highWaterMark 0", async () => {
+    const stream = new PartitionStream<number>(value => value % 2 === 0, {
+      matchedStrategy: { highWaterMark: 0 },
+      unmatchedStrategy: { highWaterMark: 0 },
+    });
+    const writer = stream.writable.getWriter();
+    // With highWaterMark 0, chunks queue until pulled; write 0 and 2 to matched first.
+    await writer.write(0);
+    await writer.write(2);
+    // Writing 1 to unmatched blocks because both branches now have queued chunks and no pull.
+    const writeUnmatched = writer.write(1);
+
+    const matchedReader = stream.matched.getReader();
+    await expect(matchedReader.read()).resolves.toEqual({ value: 0, done: false });
+    await expect(matchedReader.read()).resolves.toEqual({ value: 2, done: false });
+    await writeUnmatched;
+
+    // Reading while the branch queue is empty sets demand and receives the next chunk directly.
+    const nextMatched = matchedReader.read();
+    await tick();
+    await writer.write(4);
+    await expect(nextMatched).resolves.toEqual({ value: 4, done: false });
+
+    await writer.close();
+    await expect(matchedReader.read()).resolves.toEqual({ value: undefined, done: true });
+    matchedReader.releaseLock();
+    await expect(collect(stream.unmatched)).resolves.toEqual([1]);
+  });
+
+  it("enforces maxBufferedChunks accurately after a pull drains the branch queue", async () => {
+    const stream = new PartitionStream<number>(() => true, { maxBufferedChunks: 1 });
+    const writer = stream.writable.getWriter();
+    await tick();
+    // Chunk 1 fills the output's internal queue; chunk 2 sits in the branch queue (at the limit).
+    await writer.write(1);
+    await writer.write(2);
+
+    // Reading chunk 1 causes pull() to move chunk 2 into the output's internal queue (now full
+    // again, desiredSize === 0). Chunk 3 must therefore enter the branch queue (at the limit),
+    // and chunk 4 must exceed maxBufferedChunks rather than slipping into the internal queue.
+    const reader = stream.matched.getReader();
+    await expect(reader.read()).resolves.toEqual({ value: 1, done: false });
+    reader.releaseLock();
+    await tick();
+
+    await writer.write(3);
+    await expect(writer.write(4)).rejects.toThrow(RangeError);
+    await expect(collect(stream.matched)).rejects.toThrow(RangeError);
+    await expect(collect(stream.unmatched)).rejects.toThrow(RangeError);
+  });
+
+  it("drains multiple queued chunks per pull when highWaterMark is greater than 1", async () => {
+    const stream = new PartitionStream<number>(() => true, {
+      matchedStrategy: new CountQueuingStrategy({ highWaterMark: 2 }),
+    });
+    const writer = stream.writable.getWriter();
+    await tick();
+    await writer.write(1);
+    await writer.write(2);
+    await writer.write(3);
+    await writer.write(4);
+    await writer.write(5);
+    await writer.close();
+    await expect(collect(stream.matched)).resolves.toEqual([1, 2, 3, 4, 5]);
     await expect(collect(stream.unmatched)).resolves.toEqual([]);
   });
 });
