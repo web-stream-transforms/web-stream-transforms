@@ -9,7 +9,7 @@ Small, composable, zero-dependency `TransformStream` utilities for the [Web Stre
 
 | Package | npm | Subpaths | Description |
 | --- | --- | --- | --- |
-| [`@web-stream-transforms/helpers`](./packages/helpers) | [![npm](https://img.shields.io/npm/v/@web-stream-transforms/helpers)](https://www.npmjs.com/package/@web-stream-transforms/helpers) | `./binary`, `./text` | Generic (`Map`, `Filter`, `Take`, `TakeWhile`, `Drop`, `DropWhile`, `FlatMap`, `Scan`, `Tap`, `Chunk`), binary (`BinaryChunk`, `BinaryTake`, `BinaryDrop`, `BinarySplit`), and text (`TextLine`, `TextSplit`, `TextJoin`) transforms. |
+| [`@web-stream-transforms/helpers`](./packages/helpers) | [![npm](https://img.shields.io/npm/v/@web-stream-transforms/helpers)](https://www.npmjs.com/package/@web-stream-transforms/helpers) | `./binary`, `./text` | Generic (`Map`, `Filter`, `Take`, `TakeWhile`, `Drop`, `DropWhile`, `FlatMap`, `Scan`, `Tap`, `Chunk`, plus `Partition` for predicate-based two-way splits), binary (`BinaryChunk`, `BinaryTake`, `BinaryDrop`, `BinarySplit`), and text (`TextLine`, `TextSplit`, `TextJoin`) transforms. |
 | [`@web-stream-transforms/base-n`](./packages/base-n) | [![npm](https://img.shields.io/npm/v/@web-stream-transforms/base-n)](https://www.npmjs.com/package/@web-stream-transforms/base-n) | `./hex`, `./base32`, `./base58`, `./base64`, `./base85` | Pluggable `BaseNEncoderStream` / `BaseNDecoderStream` with Base16 (Hex), Base32 (RFC 4648 / Crockford), Base58 / Base58Check, Base64 / Base64URL, and Base85 (Ascii85 / Z85 / RFC 1924 alphabet) codecs. |
 
 ## Features

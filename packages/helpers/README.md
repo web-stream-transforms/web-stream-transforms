@@ -114,6 +114,37 @@ All callback-based transforms (`Map`, `Filter`, `FlatMap`, `Tap`, `Scan`, `TakeW
 - `ScanTransformStream` / `scan(reducer, initialValue, options?)`: Accumulates state across chunks and emits each updated accumulator.
 - `TapTransformStream` / `tap(observer, options?)`: Invokes a side-effect observer for each chunk and forwards the chunk unchanged.
 - `ChunkTransformStream` / `chunk(size, options?)`: Groups input chunks into arrays of `size`. Emits the final partial array by default (`flushRemainder: true`); set `flushRemainder: false` to discard it.
+- `PartitionStream` / `partition(source, predicate, options?)`: Splits one stream into two output streams by a predicate (see [Partitioning](#partitioning-two-outputs) below; unlike the other entries this is not a `TransformStream`, because it has two outputs).
+
+### Partitioning (two outputs)
+
+`partition` routes each chunk of a source stream to one of two output streams. The predicate receives the chunk and its zero-based index, may be synchronous or asynchronous, and is evaluated exactly once per chunk (unlike `tee()` combined with two `filter()` transforms, which would evaluate a predicate twice). With a synchronous type-guard predicate, the matched output is narrowed to the guarded type and the unmatched output to the remaining type.
+
+```ts
+import { partition, PartitionStream } from "@web-stream-transforms/helpers";
+
+const [evens, odds] = partition(source, (value) => value % 2 === 0);
+
+const isString = (value: string | number): value is string => typeof value === "string";
+const [strings, numbers] = partition(mixedSource, isString);
+// strings: ReadableStream<string>, numbers: ReadableStream<number>
+
+// Class form: pipe a source into the writable side yourself.
+const stream = new PartitionStream((value: number) => value > 0, {
+  maxBufferedChunks: 1024,
+});
+const piping = source.pipeTo(stream.writable);
+const positives = stream.matched;
+const negatives = stream.unmatched;
+```
+
+Behavior notes:
+
+- **Backpressure**: A write only waits while both outputs are full (each has buffered chunks and is not being read). As long as either output is being consumed, writes proceed and chunks for the slower output are buffered, so consuming one output to completion before starting the other does not deadlock. If the predicate routes (nearly) all chunks to one side, the other side's buffer stays empty, so writes may not block even when neither output is being consumed; `maxBufferedChunks` is the protection in that case.
+- **Buffering limit**: Buffered chunks for an output that is not being read are unbounded by default (the same behavior as `ReadableStream.prototype.tee()`). Set `maxBufferedChunks` to cap the chunks held in the partition's own per-output buffer. The cap counts only chunks waiting in that buffer: a chunk delivered against an outstanding pull, and chunks already handed over to the output's own internal queue, do not count. With the default queuing strategies an output can therefore hold up to `maxBufferedChunks + 1` chunks in total (the extra chunk sits in the output's internal queue); a custom readable strategy with a larger high-water mark or smaller `size()` values can raise that extra amount. When a chunk would exceed the cap, the stream errors with a `RangeError` (both outputs and the writable side error with that reason).
+- **Cancellation**: Cancelling one output discards the chunks routed to it (the predicate is still evaluated for the remaining output) and the other output runs to normal completion. Cancelling both outputs errors the writable side, which cancels a source connected through `pipeTo()` with the completing cancellation's reason.
+- **Errors**: An error from the source or the writable side, or a predicate that throws or rejects, errors both outputs with the same reason. Aborting the writable side errors both outputs even while a write is waiting for the outputs to unblock.
+- **Type arguments**: Let the output types be inferred from the predicate where possible. TypeScript does not infer the remaining type arguments when only some are given explicitly, so `new PartitionStream<Chunk>(guard)` does not narrow the outputs; omit the type arguments (annotating the predicate's parameter instead) or use `partition()`, which infers all of them.
 
 ### Binary (`@web-stream-transforms/helpers/binary`)
 
@@ -136,6 +167,7 @@ All binary transforms accept any `AllowSharedBufferSource` (`Uint8Array`, `Array
 - **Backpressure**: `FlatMapTransformStream`, `BinaryChunkTransformStream`, `BinarySplitTransformStream`, `TextLineTransformStream`, and `TextSplitTransformStream` enqueue all output chunks produced from a single input chunk before pulling the next input chunk. Backpressure applies between input chunks rather than per emitted item/record.
 - **Trailing delimiters**: `BinarySplitTransformStream`, `TextLineTransformStream`, and `TextSplitTransformStream` treat a trailing delimiter as terminating the final record rather than emitting an extra empty trailing record (e.g., `"a,b,"` split by `","` yields `["a", "b"]`).
 - **Length limits**: `maxChunkByteLength`, `maxLineLength`, and `maxChunkLength` bound each emitted/buffered record (measured in bytes for binary and UTF-16 code units for text), rather than capping temporary allocations from a single oversized input chunk.
+- **Partition buffering**: `PartitionStream` buffers chunks for an output that is not being read; `maxBufferedChunks` bounds that per-output buffer (see [Partitioning](#partitioning-two-outputs)).
 - **Binary buffer ownership**: Node.js `Buffer` inputs and other `ArrayBufferView` subclasses are normalized to plain `Uint8Array` views. `BinaryChunkTransformStream` and `BinarySplitTransformStream` copy emitted/retained slices (and the delimiter) so mutating the original `Buffer` does not affect output, whereas `BinaryTakeTransformStream` and `BinaryDropTransformStream` emit zero-copy `Uint8Array` views over the input buffer.
 
 ## Development
