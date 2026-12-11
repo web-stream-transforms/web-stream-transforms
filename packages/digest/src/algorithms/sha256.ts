@@ -1,6 +1,6 @@
 import { DigestTransformStream } from "../DigestTransformStream.js";
 import type { DigestTransformStreamOptions } from "../DigestTransformStream.js";
-import type { DigestAlgorithm, DigestHasher } from "../types.js";
+import type { DigestHasher, HmacCapableAlgorithm } from "../types.js";
 
 const K = new Uint32Array([
   0x428a2f98,
@@ -184,13 +184,15 @@ class Sha256Hasher implements DigestHasher {
 
 /**
  * Creates a SHA-256 (FIPS 180-4) digest algorithm with a pure TypeScript
- * incremental implementation. SHA-256 is a cryptographic hash: it detects
- * deliberate tampering, unlike the CRC checksums in this package.
+ * incremental implementation. SHA-256 is a cryptographic hash: compared
+ * against a trusted digest value it detects deliberate tampering, unlike
+ * the CRC checksums in this package.
  */
-export function sha256(): DigestAlgorithm {
+export function sha256(): HmacCapableAlgorithm {
   return {
     name: "sha256",
     byteLength: 32,
+    blockLength: 64,
     create(): DigestHasher {
       return new Sha256Hasher();
     },

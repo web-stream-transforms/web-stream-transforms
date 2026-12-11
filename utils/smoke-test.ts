@@ -162,19 +162,46 @@ import { base58 as subBase58 } from "@web-stream-transforms/base-n/base58";
 import { base64 as subBase64, decode as subBase64Decode, encode as subBase64Encode } from "@web-stream-transforms/base-n/base64";
 import { base85 as subBase85 } from "@web-stream-transforms/base-n/base85";
 import {
+  DigestMismatchError,
   DigestTransformStream,
+  VerifyTransformStream,
+  adler32,
   crc32,
   crc32c,
   digest,
+  digestStream,
+  hmac,
   sha256,
+  sha384,
+  sha512,
+  timingSafeEqual,
+  verify,
 } from "@web-stream-transforms/digest";
 import { sha256 as subSha256, digest as subSha256Digest } from "@web-stream-transforms/digest/sha256";
+import { sha384 as subSha384, digest as subSha384Digest } from "@web-stream-transforms/digest/sha384";
+import { sha512 as subSha512, digest as subSha512Digest } from "@web-stream-transforms/digest/sha512";
 import { crc32 as subCrc32 } from "@web-stream-transforms/digest/crc32";
 import { crc32c as subCrc32c, digest as subCrc32cDigest } from "@web-stream-transforms/digest/crc32c";
+import { adler32 as subAdler32, digest as subAdler32Digest } from "@web-stream-transforms/digest/adler32";
+import { hmac as subHmac } from "@web-stream-transforms/digest/hmac";
+import {
+  DigestMismatchError as SubDigestMismatchError,
+  VerifyTransformStream as SubVerifyTransformStream,
+  timingSafeEqual as subTimingSafeEqual,
+  verify as subVerify,
+} from "@web-stream-transforms/digest/verify";
 
 assert.equal(subSha256().name, sha256().name);
+assert.equal(subSha384().name, sha384().name);
+assert.equal(subSha512().name, sha512().name);
 assert.equal(subCrc32().name, crc32().name);
 assert.equal(subCrc32c().name, crc32c().name);
+assert.equal(subAdler32().name, adler32().name);
+assert.equal(subHmac, hmac);
+assert.equal(subVerify, verify);
+assert.equal(SubVerifyTransformStream, VerifyTransformStream);
+assert.equal(SubDigestMismatchError, DigestMismatchError);
+assert.equal(subTimingSafeEqual, timingSafeEqual);
 assert.equal(subHex().name, hex().name);
 assert.equal(subBase32().name, base32().name);
 assert.equal(subBase58().name, base58().name);
@@ -329,13 +356,13 @@ const subShorthandDecoded = await Array.fromAsync(
 );
 assert.equal(decoder.decode(Buffer.concat(subShorthandDecoded)), "f");
 
-const digestStream = new DigestTransformStream(sha256());
+const shaDigestStream = new DigestTransformStream(sha256());
 const digestPassthrough = await Array.fromAsync(
-  from([encoder.encode("ab"), encoder.encode("c")]).pipeThrough(digestStream),
+  from([encoder.encode("ab"), encoder.encode("c")]).pipeThrough(shaDigestStream),
 );
 assert.equal(decoder.decode(Buffer.concat(digestPassthrough)), "abc");
 assert.deepEqual(
-  await digestStream.digest,
+  await shaDigestStream.digest,
   new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode("abc"))),
 );
 
@@ -353,6 +380,37 @@ assert.deepEqual(
 const subCrc32cStream = subCrc32cDigest();
 await Array.fromAsync(from([encoder.encode("123456789")]).pipeThrough(subCrc32cStream));
 assert.deepEqual(await subCrc32cStream.digest, new Uint8Array([0xe3, 0x06, 0x92, 0x83]));
+const subSha512Stream = subSha512Digest();
+await Array.fromAsync(from([encoder.encode("abc")]).pipeThrough(subSha512Stream));
+assert.deepEqual(
+  await subSha512Stream.digest,
+  new Uint8Array(await crypto.subtle.digest("SHA-512", encoder.encode("abc"))),
+);
+const subSha384Stream = subSha384Digest();
+await Array.fromAsync(from([encoder.encode("abc")]).pipeThrough(subSha384Stream));
+assert.deepEqual(
+  await subSha384Stream.digest,
+  new Uint8Array(await crypto.subtle.digest("SHA-384", encoder.encode("abc"))),
+);
+const subAdler32Stream = subAdler32Digest();
+await Array.fromAsync(from([encoder.encode("Wikipedia")]).pipeThrough(subAdler32Stream));
+assert.deepEqual(await subAdler32Stream.digest, new Uint8Array([0x11, 0xe6, 0x03, 0x98]));
+const macBytes = await digestStream(
+  from([encoder.encode("Hi There")]),
+  hmac(sha256(), new Uint8Array(20).fill(0x0b)),
+);
+assert.equal(
+  Buffer.from(macBytes).toString("hex"),
+  "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7",
+);
+assert.equal(timingSafeEqual(macBytes, macBytes.slice()), true);
+assert.equal(timingSafeEqual(macBytes, new Uint8Array(31)), false);
+const abcDigest = await digestStream(from([encoder.encode("abc")]), sha256());
+await Array.fromAsync(from([encoder.encode("abc")]).pipeThrough(verify(sha256(), abcDigest)));
+await assert.rejects(
+  Array.fromAsync(from([encoder.encode("abc")]).pipeThrough(verify(sha256(), new Uint8Array(32)))),
+  DigestMismatchError,
+);
 console.log("ESM smoke test passed.");
 `,
   );
@@ -374,8 +432,13 @@ const specifiers = [
   "@web-stream-transforms/base-n/base85",
   "@web-stream-transforms/digest",
   "@web-stream-transforms/digest/sha256",
+  "@web-stream-transforms/digest/sha384",
+  "@web-stream-transforms/digest/sha512",
   "@web-stream-transforms/digest/crc32",
   "@web-stream-transforms/digest/crc32c",
+  "@web-stream-transforms/digest/adler32",
+  "@web-stream-transforms/digest/hmac",
+  "@web-stream-transforms/digest/verify",
 ];
 for (const s of specifiers) {
   const mod = require(s);
@@ -470,18 +533,57 @@ import { base58 as subBase58 } from "@web-stream-transforms/base-n/base58";
 import { base64 as subBase64, decode as subBase64Decode, encode as subBase64Encode } from "@web-stream-transforms/base-n/base64";
 import { base85 as subBase85 } from "@web-stream-transforms/base-n/base85";
 import {
+  DigestMismatchError,
   DigestTransformStream,
+  VerifyTransformStream,
+  adler32,
   crc32,
   crc32c,
   digest,
+  digestStream,
+  hmac,
   sha256,
+  sha384,
+  sha512,
+  timingSafeEqual,
+  verify,
 } from "@web-stream-transforms/digest";
-import type { DigestAlgorithm, DigestTransformStreamOptions } from "@web-stream-transforms/digest";
+import type {
+  DigestAlgorithm,
+  DigestStreamOptions,
+  DigestTransformStreamOptions,
+  HmacCapableAlgorithm,
+  VerifyTransformStreamOptions,
+} from "@web-stream-transforms/digest";
 import { sha256 as subSha256, digest as subSha256Digest } from "@web-stream-transforms/digest/sha256";
+import { sha384 as subSha384, digest as subSha384Digest } from "@web-stream-transforms/digest/sha384";
+import { sha512 as subSha512, digest as subSha512Digest } from "@web-stream-transforms/digest/sha512";
 import { crc32 as subCrc32, digest as subCrc32Digest } from "@web-stream-transforms/digest/crc32";
 import { crc32c as subCrc32c, digest as subCrc32cDigest } from "@web-stream-transforms/digest/crc32c";
+import { adler32 as subAdler32, digest as subAdler32Digest } from "@web-stream-transforms/digest/adler32";
+import { hmac as subHmac } from "@web-stream-transforms/digest/hmac";
+import type { HmacCapableAlgorithm as SubHmacCapableAlgorithm } from "@web-stream-transforms/digest/hmac";
+import {
+  DigestMismatchError as SubDigestMismatchError,
+  VerifyTransformStream as SubVerifyTransformStream,
+  timingSafeEqual as subTimingSafeEqual,
+  verify as subVerify,
+} from "@web-stream-transforms/digest/verify";
+import type { VerifyTransformStreamOptions as SubVerifyOptions } from "@web-stream-transforms/digest/verify";
 
-const digestAlgorithms: DigestAlgorithm[] = [sha256(), crc32(), crc32c(), subSha256(), subCrc32(), subCrc32c()];
+const hmacCapable: HmacCapableAlgorithm[] = [sha256(), sha384(), sha512(), subSha256(), subSha384(), subSha512()];
+const subHmacCapable: SubHmacCapableAlgorithm = sha256();
+const digestAlgorithms: DigestAlgorithm[] = [
+  ...hmacCapable,
+  crc32(),
+  crc32c(),
+  adler32(),
+  subCrc32(),
+  subCrc32c(),
+  subAdler32(),
+  hmac(sha256(), new Uint8Array([1])),
+  subHmac(subHmacCapable, new Uint8Array([1])),
+];
 const digestStreamInstance = new DigestTransformStream(digestAlgorithms[0]!);
 const digestPromise: Promise<Uint8Array> = digestStreamInstance.digest;
 const digestOptions: DigestTransformStreamOptions = {
@@ -491,8 +593,37 @@ const digestOptions: DigestTransformStreamOptions = {
 };
 const digestShorthand = digest(crc32(), digestOptions);
 const subSha256DigestStream = subSha256Digest();
+const subSha384DigestStream = subSha384Digest();
+const subSha512DigestStream = subSha512Digest();
 const subCrc32DigestStream = subCrc32Digest();
 const subCrc32cDigestStream = subCrc32cDigest();
+const subAdler32DigestStream = subAdler32Digest();
+const digestStreamOptions: DigestStreamOptions = { signal: new AbortController().signal };
+const digestStreamResult: Promise<Uint8Array> = digestStream(
+  new ReadableStream<Uint8Array>(),
+  sha512(),
+  digestStreamOptions,
+);
+const verifyOptions: VerifyTransformStreamOptions = {};
+const subVerifyOptions: SubVerifyOptions = verifyOptions;
+const verifyStream = verify(sha256(), new Uint8Array(32), subVerifyOptions);
+const verifyClassStream = new VerifyTransformStream(sha384(), new Uint8Array(48));
+const subVerifyStream = subVerify(sha512(), new Uint8Array(64));
+const subVerifyClassStream = new SubVerifyTransformStream(sha256(), new Uint8Array(32));
+const mismatchError = new DigestMismatchError("sha256");
+const subMismatchError = new SubDigestMismatchError("sha512");
+const mismatchAlgorithm: string = mismatchError.algorithm;
+const timingEqual: boolean = timingSafeEqual(new Uint8Array(32), new Uint8Array(32));
+const subTimingEqual: boolean = subTimingSafeEqual(new Uint8Array(0), new Uint8Array(0));
+// The digest value type stays plain Uint8Array (not Uint8Array<ArrayBuffer>).
+const plainDigestBytes: Uint8Array = sha512().create().digest();
+const plainDigestPromise: Promise<Uint8Array> = digestStreamResult;
+// @ts-expect-error checksums have no blockLength and cannot be used with hmac()
+const hmacCrc = hmac(crc32(), new Uint8Array([1]));
+// @ts-expect-error Adler-32 has no blockLength and cannot be used with hmac()
+const hmacAdler = hmac(adler32(), new Uint8Array([1]));
+// @ts-expect-error hmac() results have no blockLength; nesting is a type error
+const hmacNested = hmac(hmac(sha256(), new Uint8Array([1])), new Uint8Array([1]));
 
 const codecs: BaseNCodec[] = [
   hex(),
@@ -619,7 +750,7 @@ const textLine = new TextLineTransformStream();
 const textSplit = new TextSplitTransformStream(",");
 const textJoin = new TextJoinTransformStream(",");
 
-void [enc, dec, shorthandEnc, shorthandDec, subShorthandEnc, subShorthandDec, subShorthandViewEnc, subShorthandBytesDec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk, partitionGuard, partitionGuardStrings, partitionGuardNumbers, isStringValue, partitionGenericGuard, partitionGenericGuardStrings, partitionGenericGuardNumbers, partitionInlineGenericGuard, partitionInlineGenericGuardStrings, partitionInlineGenericGuardNumbers, partitionInlineGenericGuardNumbersRoundTrip, partitionPlain, partitionStream, partitionStreamMatched, partitionStreamUnmatched, partitionPlainStream, partitionPlainMatched, partitionPlainUnmatched, partitionPlainUnmatchedRoundTrip, partitionGuardOptions, uniqueStream, uniqueByLength, uniqueOptions, distinctStream, distinctByLength, sliding, slidingShorthand, uniqueOptionsType, distinctOptionsType, slidingOptionsType, terminalOptionsType, toArrayOptionsType, terminalArray, terminalForEach, terminalReduce, terminalSome, terminalEvery, terminalFind, terminalFindPlain, zipOptionsType, zipped, concatOptionsType, concatenated, chunkOfType, binChunk, binTake, binDrop, binSplit, textLine, textSplit, textJoin, digestAlgorithms, digestStreamInstance, digestPromise, digestOptions, digestShorthand, subSha256DigestStream, subCrc32DigestStream, subCrc32cDigestStream];
+void [enc, dec, shorthandEnc, shorthandDec, subShorthandEnc, subShorthandDec, subShorthandViewEnc, subShorthandBytesDec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk, partitionGuard, partitionGuardStrings, partitionGuardNumbers, isStringValue, partitionGenericGuard, partitionGenericGuardStrings, partitionGenericGuardNumbers, partitionInlineGenericGuard, partitionInlineGenericGuardStrings, partitionInlineGenericGuardNumbers, partitionInlineGenericGuardNumbersRoundTrip, partitionPlain, partitionStream, partitionStreamMatched, partitionStreamUnmatched, partitionPlainStream, partitionPlainMatched, partitionPlainUnmatched, partitionPlainUnmatchedRoundTrip, partitionGuardOptions, uniqueStream, uniqueByLength, uniqueOptions, distinctStream, distinctByLength, sliding, slidingShorthand, uniqueOptionsType, distinctOptionsType, slidingOptionsType, terminalOptionsType, toArrayOptionsType, terminalArray, terminalForEach, terminalReduce, terminalSome, terminalEvery, terminalFind, terminalFindPlain, zipOptionsType, zipped, concatOptionsType, concatenated, chunkOfType, binChunk, binTake, binDrop, binSplit, textLine, textSplit, textJoin, digestAlgorithms, digestStreamInstance, digestPromise, digestOptions, digestShorthand, subSha256DigestStream, subSha384DigestStream, subSha512DigestStream, subCrc32DigestStream, subCrc32cDigestStream, subAdler32DigestStream, digestStreamResult, verifyStream, verifyClassStream, subVerifyStream, subVerifyClassStream, mismatchError, subMismatchError, mismatchAlgorithm, timingEqual, subTimingEqual, plainDigestBytes, plainDigestPromise, hmacCrc, hmacAdler, hmacNested];
 `,
   );
   runNode([tscScript, "--noEmit", "-p", join(consumerDir, "tsconfig.json")], consumerDir);
