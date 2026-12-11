@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- `@web-stream-transforms/helpers` (binary subpath) and `@web-stream-transforms/base-n` now recognize cross-realm `ArrayBuffer`/`SharedArrayBuffer` inputs via brand checks instead of `instanceof`, matching `@web-stream-transforms/digest`: buffers and views from another realm (for example another `vm` context or iframe) are accepted as the declared `AllowSharedBufferSource` input type promises, and `SharedArrayBuffer`-backed inputs are copied on normalization so later mutation of the shared memory cannot change bytes already consumed (previously, shared inputs to `helpers`/`base-n` were passed through without copying, so later shared mutation could leak into bytes already consumed). In `base-n`, `Uint8Array` subclass inputs such as Node.js `Buffer` are now also normalized into plain `Uint8Array` views, matching `helpers` and `digest`, instead of being passed through as-is.
+- `@web-stream-transforms/digest` input normalization now avoids a per-chunk exception on ordinary (non-shared) chunks via a same-realm `ArrayBuffer` fast path in its shared-buffer check; `helpers` (binary subpath) and `base-n` include the same fast path from the start of their brand-check adoption above. No behavior change.
+- Added the `web-stream-transforms` keyword to all packages (`helpers`, `base-n`, and `digest`).
+
 ## [1.1.0] - 2026-12-11
 
 ### Added
