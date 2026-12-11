@@ -1,4 +1,8 @@
-import { assertOptionsObject, assertPositiveSafeInteger } from "./validation.js";
+import {
+  assertOptionsObject,
+  assertPositiveSafeInteger,
+  assertReadableStreamSource,
+} from "./validation.js";
 
 /** Options shared by the terminal (stream-consuming) functions. */
 export interface TerminalOptions {
@@ -55,31 +59,6 @@ interface TerminalSnapshot {
   maxItems: number | undefined
 }
 
-/** Structural `ReadableStream` check: cross-realm streams (another `vm`
- * context or iframe) are accepted, so this deliberately avoids
- * `instanceof ReadableStream`. A throwing getter is treated as a malformed
- * source and normalized to `TypeError`.
- */
-function assertSource(source: unknown): void {
-  let getReader: unknown;
-  let locked: unknown;
-  try {
-    if (typeof source === "object" && source !== null) {
-      getReader = (source as { getReader?: unknown }).getReader;
-      locked = (source as { locked?: unknown }).locked;
-    }
-  }
-  catch {
-    throw new TypeError("source must be a ReadableStream");
-  }
-  if (typeof getReader !== "function") {
-    throw new TypeError("source must be a ReadableStream");
-  }
-  if (locked === true) {
-    throw new TypeError("source must not be locked");
-  }
-}
-
 /** Structural `AbortSignal` check, so cross-realm signals are accepted.
  * A throwing getter is treated as a malformed signal and normalized to
  * `TypeError`.
@@ -125,7 +104,7 @@ function validateTerminalArgs(
   callback: unknown,
   options: TerminalOptions | ToArrayOptions | undefined,
 ): TerminalSnapshot {
-  assertSource(source);
+  assertReadableStreamSource(source, "source");
   if (callback !== NO_CALLBACK && typeof callback !== "function") {
     throw new TypeError("callback must be a function");
   }

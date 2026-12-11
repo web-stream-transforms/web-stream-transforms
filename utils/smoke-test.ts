@@ -121,6 +121,7 @@ import {
   TakeWhileTransformStream,
   TapTransformStream,
   UniqueTransformStream,
+  concat,
   distinctUntilChanged,
   every,
   find,
@@ -131,6 +132,7 @@ import {
   some,
   toArray,
   unique,
+  zip,
 } from "@web-stream-transforms/helpers";
 import {
   BinaryChunkTransformStream,
@@ -250,6 +252,15 @@ assert.equal(await reduce(from([1, 2, 3]), (acc, v) => acc + v, 0), 6);
 assert.equal(await some(from([1, 2, 3]), v => v === 2), true);
 assert.equal(await every(from([1, 2, 3]), v => v > 0), true);
 assert.equal(await find(from(["a", "bb"]), v => v.length === 2), "bb");
+
+assert.deepEqual(
+  await Array.fromAsync(zip([from([1, 2, 3]), from(["a", "b"])])),
+  [[1, "a"], [2, "b"]],
+);
+assert.deepEqual(
+  await Array.fromAsync(concat([from([1, 2]), from([]), from([3])])),
+  [1, 2, 3],
+);
 
 const binaryOut = await Array.fromAsync(
   from([new Uint8Array([0, 1, 2, 10, 3, 4, 10, 99])])
@@ -407,6 +418,7 @@ console.log("CJS require() smoke test passed.");
   TakeWhileTransformStream,
   TapTransformStream,
   UniqueTransformStream,
+  concat,
   distinctUntilChanged,
   every,
   find,
@@ -417,13 +429,17 @@ console.log("CJS require() smoke test passed.");
   some,
   toArray,
   unique,
+  zip,
 } from "@web-stream-transforms/helpers";
 import type {
+  ChunkOf,
+  ConcatOptions,
   DistinctUntilChangedOptions,
   SlidingWindowOptions,
   TerminalOptions,
   ToArrayOptions,
   UniqueOptions,
+  ZipOptions,
 } from "@web-stream-transforms/helpers";
 import {
   BinaryChunkTransformStream,
@@ -542,6 +558,17 @@ const terminalFindPlain: Promise<number | undefined> = find(
   new ReadableStream<number>(),
   async x => x > 0,
 );
+const zipOptionsType: ZipOptions<[number, string]> = { readableStrategy: { highWaterMark: 2 } };
+const zipped: ReadableStream<[number, string]> = zip(
+  [new ReadableStream<number>(), new ReadableStream<string>()],
+  zipOptionsType,
+);
+const concatOptionsType: ConcatOptions<number | string> = {};
+const concatenated: ReadableStream<number | string> = concat(
+  [new ReadableStream<number>(), new ReadableStream<string>()],
+  concatOptionsType,
+);
+const chunkOfType: ChunkOf<ReadableStream<boolean>> = true;
 const partitionGuard = partition(
   new ReadableStream<string | number>(),
   (x): x is string => typeof x === "string",
@@ -592,7 +619,7 @@ const textLine = new TextLineTransformStream();
 const textSplit = new TextSplitTransformStream(",");
 const textJoin = new TextJoinTransformStream(",");
 
-void [enc, dec, shorthandEnc, shorthandDec, subShorthandEnc, subShorthandDec, subShorthandViewEnc, subShorthandBytesDec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk, partitionGuard, partitionGuardStrings, partitionGuardNumbers, isStringValue, partitionGenericGuard, partitionGenericGuardStrings, partitionGenericGuardNumbers, partitionInlineGenericGuard, partitionInlineGenericGuardStrings, partitionInlineGenericGuardNumbers, partitionInlineGenericGuardNumbersRoundTrip, partitionPlain, partitionStream, partitionStreamMatched, partitionStreamUnmatched, partitionPlainStream, partitionPlainMatched, partitionPlainUnmatched, partitionPlainUnmatchedRoundTrip, partitionGuardOptions, uniqueStream, uniqueByLength, uniqueOptions, distinctStream, distinctByLength, sliding, slidingShorthand, uniqueOptionsType, distinctOptionsType, slidingOptionsType, terminalOptionsType, toArrayOptionsType, terminalArray, terminalForEach, terminalReduce, terminalSome, terminalEvery, terminalFind, terminalFindPlain, binChunk, binTake, binDrop, binSplit, textLine, textSplit, textJoin, digestAlgorithms, digestStreamInstance, digestPromise, digestOptions, digestShorthand, subSha256DigestStream, subCrc32DigestStream, subCrc32cDigestStream];
+void [enc, dec, shorthandEnc, shorthandDec, subShorthandEnc, subShorthandDec, subShorthandViewEnc, subShorthandBytesDec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk, partitionGuard, partitionGuardStrings, partitionGuardNumbers, isStringValue, partitionGenericGuard, partitionGenericGuardStrings, partitionGenericGuardNumbers, partitionInlineGenericGuard, partitionInlineGenericGuardStrings, partitionInlineGenericGuardNumbers, partitionInlineGenericGuardNumbersRoundTrip, partitionPlain, partitionStream, partitionStreamMatched, partitionStreamUnmatched, partitionPlainStream, partitionPlainMatched, partitionPlainUnmatched, partitionPlainUnmatchedRoundTrip, partitionGuardOptions, uniqueStream, uniqueByLength, uniqueOptions, distinctStream, distinctByLength, sliding, slidingShorthand, uniqueOptionsType, distinctOptionsType, slidingOptionsType, terminalOptionsType, toArrayOptionsType, terminalArray, terminalForEach, terminalReduce, terminalSome, terminalEvery, terminalFind, terminalFindPlain, zipOptionsType, zipped, concatOptionsType, concatenated, chunkOfType, binChunk, binTake, binDrop, binSplit, textLine, textSplit, textJoin, digestAlgorithms, digestStreamInstance, digestPromise, digestOptions, digestShorthand, subSha256DigestStream, subCrc32DigestStream, subCrc32cDigestStream];
 `,
   );
   runNode([tscScript, "--noEmit", "-p", join(consumerDir, "tsconfig.json")], consumerDir);

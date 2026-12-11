@@ -69,6 +69,32 @@ export function resolveKeySelectorArgs<Chunk, Key, Options extends KeySelectorOp
   return { keySelector, options };
 }
 
+/** Structural `ReadableStream` check: cross-realm streams (another `vm`
+ * context or iframe) are accepted, so this deliberately avoids
+ * `instanceof ReadableStream`. A throwing getter is treated as a malformed
+ * source and normalized to `TypeError`. `label` names the argument in
+ * error messages (for example `source` or `sources[1]`).
+ */
+export function assertReadableStreamSource(source: unknown, label: string): void {
+  let getReader: unknown;
+  let locked: unknown;
+  try {
+    if (typeof source === "object" && source !== null) {
+      getReader = (source as { getReader?: unknown }).getReader;
+      locked = (source as { locked?: unknown }).locked;
+    }
+  }
+  catch {
+    throw new TypeError(`${label} must be a ReadableStream`);
+  }
+  if (typeof getReader !== "function") {
+    throw new TypeError(`${label} must be a ReadableStream`);
+  }
+  if (locked === true) {
+    throw new TypeError(`${label} must not be locked`);
+  }
+}
+
 /** SameValueZero equality, matching `Set` key comparison. */
 export function sameValueZero(a: unknown, b: unknown): boolean {
   return a === b || (a !== a && b !== b);
