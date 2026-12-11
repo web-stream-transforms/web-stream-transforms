@@ -1,4 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Node.js types are for tests only (for example node:vm cross-realm
+    // fixtures); tsconfig.build.json clears this so runtime sources are
+    // checked without them.
+    "types": ["node"]
+  },
   "include": ["src/**/*.ts"]
 }

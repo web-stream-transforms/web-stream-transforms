@@ -13,10 +13,14 @@ export const EMPTY_BYTES = new Uint8Array(0);
  * are copied as well.
  */
 export function toUint8Array(source: AllowSharedBufferSource): Uint8Array {
-  if (source instanceof Uint8Array && Object.getPrototypeOf(source) === Uint8Array.prototype) {
-    return isSharedBuffer(source.buffer) ? source.slice() : source;
-  }
+  // ArrayBuffer.isView is the outer guard: it brand-checks the internal
+  // [[ViewedArrayBuffer]] slot, so spoofed views that merely inherit from
+  // Uint8Array.prototype are rejected below instead of slipping through the
+  // instanceof check.
   if (ArrayBuffer.isView(source)) {
+    if (source instanceof Uint8Array && Object.getPrototypeOf(source) === Uint8Array.prototype) {
+      return isSharedBuffer(source.buffer) ? source.slice() : source;
+    }
     const bytes = new Uint8Array(source.buffer, source.byteOffset, source.byteLength);
     return isSharedBuffer(source.buffer) ? bytes.slice() : bytes;
   }
@@ -54,6 +58,16 @@ function isArrayBuffer(value: unknown): value is ArrayBuffer {
 
 function isSharedBuffer(value: unknown): boolean {
   if (sharedArrayBufferByteLength === undefined) {
+    return false;
+  }
+  // Fast path for the common case: a same-realm plain ArrayBuffer is never
+  // shared. Without it, every ordinary chunk would pay for the brand-check
+  // getter throwing (and being caught) below. Cross-realm buffers fail
+  // `instanceof` and fall through to the brand check, so semantics are
+  // unchanged. (`isArrayBuffer` gets no such fast path: it only runs for
+  // non-view inputs, and `instanceof` alone would wrongly accept spoofed
+  // objects that merely inherit from `ArrayBuffer.prototype`.)
+  if (value instanceof ArrayBuffer) {
     return false;
   }
   try {
