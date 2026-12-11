@@ -17,6 +17,7 @@
 - **TransformStream design**:
   - Subclass `TransformStream` and accept an options object extending `TransformStreamOptions<Input, Output>` (`writableStrategy`, `readableStrategy`), forwarding both strategies to `super(...)`.
   - In `@web-stream-transforms/helpers` (`.`, `./binary`, `./text`), pair every `*TransformStream` class with its shorthand factory function (e.g. `MapTransformStream` + `map`) and export both from the barrel `index.ts`.
+  - APIs that are not `TransformStream`s and have no natural class form (the terminal consuming functions in `@web-stream-transforms/helpers`, and multi-input functions when added) are function-only; the class/shorthand pairing rule above does not apply to them. (`PartitionStream` is the exception: not a `TransformStream`, but it does have a class form paired with `partition`.)
   - Add concise JSDoc comments to public classes, functions, options interfaces, and properties.
   - Validate numeric and option arguments explicitly (e.g. `Number.isSafeInteger`), throwing `RangeError` for invalid values/limits and `TypeError` for invalid types (such as non-`BufferSource` inputs).
 - **Web Streams & binary safety**:
