@@ -58,6 +58,10 @@ export class DistinctUntilChangedTransformStream<Chunk, Key = Chunk>
           controller.enqueue(chunk);
         }
       },
+      flush() {
+        hasPrevious = false;
+        previousKey = undefined;
+      },
     }, options.writableStrategy, options.readableStrategy);
   }
 }

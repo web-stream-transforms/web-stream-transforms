@@ -77,6 +77,9 @@ export class UniqueTransformStream<Chunk, Key = Chunk> extends TransformStream<C
           controller.enqueue(chunk);
         }
       },
+      flush() {
+        seen.clear();
+      },
     }, options.writableStrategy, options.readableStrategy);
   }
 }

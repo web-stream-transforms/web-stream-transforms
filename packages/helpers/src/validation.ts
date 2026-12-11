@@ -54,7 +54,11 @@ export function resolveKeySelectorArgs<Chunk, Key, Options extends KeySelectorOp
     throw new TypeError("keySelector must be a function");
   }
   if (maybeOptions !== undefined) {
-    throw new TypeError("options must not be specified both as the first and second argument");
+    throw new TypeError(
+      keySelectorOrOptions === undefined
+        ? "keySelector must be a function when options are given as the second argument"
+        : "options must not be specified both as the first and second argument",
+    );
   }
   const options = (keySelectorOrOptions === undefined ? {} : keySelectorOrOptions) as Options;
   assertOptionsObject(options);

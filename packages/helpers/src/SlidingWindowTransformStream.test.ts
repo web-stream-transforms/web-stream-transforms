@@ -91,8 +91,58 @@ describe("SlidingWindowTransformStream", () => {
     expect(() => slidingWindow(2, { step: -1 })).toThrow(RangeError);
     expect(() => slidingWindow(2, { step: 1.5 })).toThrow(RangeError);
     expect(() => slidingWindow(2, { step: "1" as never })).toThrow(TypeError);
+    expect(() => slidingWindow(2, { step: null as never })).toThrow(TypeError);
+    expect(() => slidingWindow(Number.MAX_SAFE_INTEGER + 1)).toThrow(RangeError);
+    expect(() => slidingWindow(2, { step: Number.MAX_SAFE_INTEGER + 1 })).toThrow(RangeError);
     expect(() => slidingWindow(2, null as never)).toThrow(TypeError);
     expect(() => slidingWindow(2, [] as never)).toThrow(TypeError);
+  });
+
+  it("applies the writable queuing strategy", () => {
+    const stream = slidingWindow<number>(2, {
+      writableStrategy: new CountQueuingStrategy({ highWaterMark: 3 }),
+    });
+    expect(stream.writable.getWriter().desiredSize).toBe(3);
+  });
+
+  it("discards a partial window after a skipped region at stream end", async () => {
+    expect(
+      await collect(streamFrom([1, 2, 3, 4, 5]).pipeThrough(slidingWindow(2, { step: 4 }))),
+    ).toEqual([[1, 2]]);
+  });
+
+  it("is unaffected by mutating an emitted window mid-stream", async () => {
+    const reader = streamFrom([1, 2, 3]).pipeThrough(slidingWindow(2)).getReader();
+    const first = await reader.read();
+    expect(first).toEqual({ done: false, value: [1, 2] });
+    first.value?.push(99);
+    await expect(reader.read()).resolves.toEqual({ done: false, value: [2, 3] });
+    await expect(reader.read()).resolves.toEqual({ done: true, value: undefined });
+  });
+
+  it("propagates downstream cancellation and upstream errors", async () => {
+    let cancelled: unknown;
+    const source = new ReadableStream<number>({
+      start(controller) {
+        controller.enqueue(1);
+        controller.enqueue(2);
+      },
+      cancel(reason) {
+        cancelled = reason;
+      },
+    });
+    const reader = source.pipeThrough(slidingWindow(2)).getReader();
+    await expect(reader.read()).resolves.toEqual({ done: false, value: [1, 2] });
+    await reader.cancel("stop");
+    expect(cancelled).toBe("stop");
+
+    const failure = new Error("upstream");
+    const errored = new ReadableStream<number>({
+      start(controller) {
+        controller.error(failure);
+      },
+    });
+    await expect(collect(errored.pipeThrough(slidingWindow(2)))).rejects.toBe(failure);
   });
 
   it("exposes a shorthand factory returning a SlidingWindowTransformStream", () => {

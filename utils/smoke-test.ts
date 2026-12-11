@@ -108,6 +108,7 @@ try {
     `import assert from "node:assert/strict";
 import {
   ChunkTransformStream,
+  DistinctUntilChangedTransformStream,
   DropTransformStream,
   DropWhileTransformStream,
   FilterTransformStream,
@@ -115,10 +116,9 @@ import {
   MapTransformStream,
   PartitionStream,
   ScanTransformStream,
+  SlidingWindowTransformStream,
   TakeTransformStream,
   TakeWhileTransformStream,
-  DistinctUntilChangedTransformStream,
-  SlidingWindowTransformStream,
   TapTransformStream,
   UniqueTransformStream,
   distinctUntilChanged,
@@ -376,6 +376,7 @@ console.log("CJS require() smoke test passed.");
     join(consumerDir, "smoke-types.ts"),
     `import {
   ChunkTransformStream,
+  DistinctUntilChangedTransformStream,
   DropTransformStream,
   DropWhileTransformStream,
   FilterTransformStream,
@@ -383,16 +384,20 @@ console.log("CJS require() smoke test passed.");
   MapTransformStream,
   PartitionStream,
   ScanTransformStream,
+  SlidingWindowTransformStream,
   TakeTransformStream,
   TakeWhileTransformStream,
-  DistinctUntilChangedTransformStream,
-  SlidingWindowTransformStream,
   TapTransformStream,
   UniqueTransformStream,
   distinctUntilChanged,
   partition,
   slidingWindow,
   unique,
+} from "@web-stream-transforms/helpers";
+import type {
+  DistinctUntilChangedOptions,
+  SlidingWindowOptions,
+  UniqueOptions,
 } from "@web-stream-transforms/helpers";
 import {
   BinaryChunkTransformStream,
@@ -487,6 +492,11 @@ const distinctStream = new DistinctUntilChangedTransformStream<string>();
 const distinctByLength = distinctUntilChanged((x: string) => x.length);
 const sliding = new SlidingWindowTransformStream<number>(3, { step: 2 });
 const slidingShorthand = slidingWindow<number>(2);
+const uniqueOptionsType: UniqueOptions<number, number> = { maxTrackedKeys: 4 };
+const distinctOptionsType: DistinctUntilChangedOptions<string, number> = {
+  keySelector: (x: string) => x.length,
+};
+const slidingOptionsType: SlidingWindowOptions<number> = { step: 2 };
 const partitionGuard = partition(
   new ReadableStream<string | number>(),
   (x): x is string => typeof x === "string",
@@ -537,7 +547,7 @@ const textLine = new TextLineTransformStream();
 const textSplit = new TextSplitTransformStream(",");
 const textJoin = new TextJoinTransformStream(",");
 
-void [enc, dec, shorthandEnc, shorthandDec, subShorthandEnc, subShorthandDec, subShorthandViewEnc, subShorthandBytesDec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk, partitionGuard, partitionGuardStrings, partitionGuardNumbers, isStringValue, partitionGenericGuard, partitionGenericGuardStrings, partitionGenericGuardNumbers, partitionInlineGenericGuard, partitionInlineGenericGuardStrings, partitionInlineGenericGuardNumbers, partitionInlineGenericGuardNumbersRoundTrip, partitionPlain, partitionStream, partitionStreamMatched, partitionStreamUnmatched, partitionPlainStream, partitionPlainMatched, partitionPlainUnmatched, partitionPlainUnmatchedRoundTrip, partitionGuardOptions, uniqueStream, uniqueByLength, uniqueOptions, distinctStream, distinctByLength, sliding, slidingShorthand, binChunk, binTake, binDrop, binSplit, textLine, textSplit, textJoin, digestAlgorithms, digestStreamInstance, digestPromise, digestOptions, digestShorthand, subSha256DigestStream, subCrc32DigestStream, subCrc32cDigestStream];
+void [enc, dec, shorthandEnc, shorthandDec, subShorthandEnc, subShorthandDec, subShorthandViewEnc, subShorthandBytesDec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk, partitionGuard, partitionGuardStrings, partitionGuardNumbers, isStringValue, partitionGenericGuard, partitionGenericGuardStrings, partitionGenericGuardNumbers, partitionInlineGenericGuard, partitionInlineGenericGuardStrings, partitionInlineGenericGuardNumbers, partitionInlineGenericGuardNumbersRoundTrip, partitionPlain, partitionStream, partitionStreamMatched, partitionStreamUnmatched, partitionPlainStream, partitionPlainMatched, partitionPlainUnmatched, partitionPlainUnmatchedRoundTrip, partitionGuardOptions, uniqueStream, uniqueByLength, uniqueOptions, distinctStream, distinctByLength, sliding, slidingShorthand, uniqueOptionsType, distinctOptionsType, slidingOptionsType, binChunk, binTake, binDrop, binSplit, textLine, textSplit, textJoin, digestAlgorithms, digestStreamInstance, digestPromise, digestOptions, digestShorthand, subSha256DigestStream, subCrc32DigestStream, subCrc32cDigestStream];
 `,
   );
   runNode([tscScript, "--noEmit", "-p", join(consumerDir, "tsconfig.json")], consumerDir);

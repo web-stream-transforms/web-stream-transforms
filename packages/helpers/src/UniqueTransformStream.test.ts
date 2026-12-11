@@ -119,6 +119,7 @@ describe("UniqueTransformStream", () => {
     expect(() => unique((chunk: number) => chunk, { keySelector: (chunk: number) => chunk } as never))
       .toThrow(TypeError);
     expect(() => unique({} as never, {} as never)).toThrow(TypeError);
+    expect(() => unique(undefined as never, {} as never)).toThrow(TypeError);
     expect(() => unique((chunk: number) => chunk, null as never)).toThrow(TypeError);
     expect(() => unique({ maxTrackedKeys: 0 })).toThrow(RangeError);
     expect(() => unique({ maxTrackedKeys: -1 })).toThrow(RangeError);
@@ -127,6 +128,76 @@ describe("UniqueTransformStream", () => {
     expect(() => unique({ maxTrackedKeys: Number.POSITIVE_INFINITY })).toThrow(RangeError);
     expect(() => unique({ maxTrackedKeys: "2" as never })).toThrow(TypeError);
     expect(() => unique({ maxTrackedKeys: null as never })).toThrow(TypeError);
+  });
+
+  it("accepts a keySelector with options as the second argument", async () => {
+    const result = await collect(
+      streamFrom(["a", "bb", "c"]).pipeThrough(unique((chunk: string) => chunk.length, {
+        maxTrackedKeys: 4,
+        writableStrategy: new CountQueuingStrategy({ highWaterMark: 2 }),
+        readableStrategy: new CountQueuingStrategy({ highWaterMark: 2 }),
+      })),
+    );
+    expect(result).toEqual(["a", "bb"]);
+  });
+
+  it("applies the writable queuing strategy", () => {
+    const stream = unique<number>({
+      writableStrategy: new CountQueuingStrategy({ highWaterMark: 3 }),
+    });
+    const writer = stream.writable.getWriter();
+    expect(writer.desiredSize).toBe(3);
+  });
+
+  it("forwards chunks before an error and not the failing chunk", async () => {
+    const reader = streamFrom([1, 2, 3])
+      .pipeThrough(unique({ maxTrackedKeys: 2 }))
+      .getReader();
+    await expect(reader.read()).resolves.toEqual({ done: false, value: 1 });
+    await expect(reader.read()).resolves.toEqual({ done: false, value: 2 });
+    await expect(reader.read()).rejects.toThrow(RangeError);
+  });
+
+  it("propagates downstream cancellation and upstream errors", async () => {
+    let cancelled: unknown;
+    const source = new ReadableStream<number>({
+      start(controller) {
+        controller.enqueue(1);
+      },
+      cancel(reason) {
+        cancelled = reason;
+      },
+    });
+    const reader = source.pipeThrough(unique()).getReader();
+    await expect(reader.read()).resolves.toEqual({ done: false, value: 1 });
+    await reader.cancel("stop");
+    expect(cancelled).toBe("stop");
+
+    const failure = new Error("upstream");
+    const errored = new ReadableStream<number>({
+      start(controller) {
+        controller.error(failure);
+      },
+    });
+    await expect(collect(errored.pipeThrough(unique()))).rejects.toBe(failure);
+  });
+
+  it("handles boundary limits and special key values", async () => {
+    expect(await collect(streamFrom([1, 1]).pipeThrough(unique({ maxTrackedKeys: 1 }))))
+      .toEqual([1]);
+    expect(() => unique({ maxTrackedKeys: Number.MAX_SAFE_INTEGER + 1 })).toThrow(RangeError);
+    const result = await collect(
+      streamFrom([1, 2, 3, 4]).pipeThrough(unique((chunk: number) => [undefined, Number.NaN, 0, -0][chunk - 1])),
+    );
+    expect(result).toEqual([1, 2, 3]);
+    const thenable = await collect(
+      streamFrom([1, 1, 2]).pipeThrough(unique((chunk: number) => ({
+        then: (resolve: (value: number) => void) => {
+          resolve(chunk);
+        },
+      }) as PromiseLike<number>)),
+    );
+    expect(thenable).toEqual([1, 2]);
   });
 
   it("exposes a shorthand factory returning a UniqueTransformStream", () => {

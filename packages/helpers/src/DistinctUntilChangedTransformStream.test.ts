@@ -104,6 +104,61 @@ describe("DistinctUntilChangedTransformStream", () => {
     )).toThrow(TypeError);
   });
 
+  it("accepts a keySelector with options as the second argument", async () => {
+    const result = await collect(
+      streamFrom(["a", "b", "cc"]).pipeThrough(distinctUntilChanged((chunk: string) => chunk.length, {
+        writableStrategy: new CountQueuingStrategy({ highWaterMark: 2 }),
+        readableStrategy: new CountQueuingStrategy({ highWaterMark: 2 }),
+      })),
+    );
+    expect(result).toEqual(["a", "cc"]);
+  });
+
+  it("applies the writable queuing strategy", () => {
+    const stream = distinctUntilChanged<number>({
+      writableStrategy: new CountQueuingStrategy({ highWaterMark: 3 }),
+    });
+    expect(stream.writable.getWriter().desiredSize).toBe(3);
+  });
+
+  it("forwards chunks before a keySelector error and not the failing chunk", async () => {
+    const failure = new Error("key failure");
+    const reader = streamFrom([1, 2])
+      .pipeThrough(distinctUntilChanged((chunk: number) => {
+        if (chunk === 2) {
+          throw failure;
+        }
+        return chunk;
+      }))
+      .getReader();
+    await expect(reader.read()).resolves.toEqual({ done: false, value: 1 });
+    await expect(reader.read()).rejects.toBe(failure);
+  });
+
+  it("propagates downstream cancellation and upstream errors", async () => {
+    let cancelled: unknown;
+    const source = new ReadableStream<number>({
+      start(controller) {
+        controller.enqueue(1);
+      },
+      cancel(reason) {
+        cancelled = reason;
+      },
+    });
+    const reader = source.pipeThrough(distinctUntilChanged()).getReader();
+    await expect(reader.read()).resolves.toEqual({ done: false, value: 1 });
+    await reader.cancel("stop");
+    expect(cancelled).toBe("stop");
+
+    const failure = new Error("upstream");
+    const errored = new ReadableStream<number>({
+      start(controller) {
+        controller.error(failure);
+      },
+    });
+    await expect(collect(errored.pipeThrough(distinctUntilChanged()))).rejects.toBe(failure);
+  });
+
   it("exposes a shorthand factory returning a DistinctUntilChangedTransformStream", () => {
     expect(distinctUntilChanged()).toBeInstanceOf(DistinctUntilChangedTransformStream);
     expect(distinctUntilChanged((chunk: number) => chunk))

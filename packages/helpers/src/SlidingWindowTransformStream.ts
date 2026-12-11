@@ -30,7 +30,7 @@ export class SlidingWindowTransformStream<Chunk> extends TransformStream<Chunk, 
   constructor(size: number, options: SlidingWindowOptions<Chunk> = {}) {
     assertPositiveSafeInteger("size", size);
     assertOptionsObject(options);
-    const step = options.step ?? 1;
+    const step = options.step === undefined ? 1 : options.step;
     assertPositiveSafeInteger("step", step);
 
     let window: Chunk[] = [];
@@ -48,6 +48,9 @@ export class SlidingWindowTransformStream<Chunk> extends TransformStream<Chunk, 
           nextStart += step;
           window = window.slice(step);
         }
+      },
+      flush() {
+        window = [];
       },
     }, options.writableStrategy, options.readableStrategy);
   }
