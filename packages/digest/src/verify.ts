@@ -95,7 +95,7 @@ export class VerifyTransformStream extends TransformStream<AllowSharedBufferSour
   ) {
     if (typeof algorithm !== "object" || algorithm === null
       || typeof algorithm.name !== "string"
-      || typeof (algorithm as Record<string, unknown>).create !== "function"
+      || typeof Reflect.get(algorithm, "create") !== "function"
       || typeof algorithm.byteLength !== "number") {
       throw new TypeError("Expected algorithm to be a DigestAlgorithm");
     }

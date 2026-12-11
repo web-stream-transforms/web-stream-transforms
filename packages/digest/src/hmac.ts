@@ -43,7 +43,7 @@ export function hmac(algorithm: HmacCapableAlgorithm, key: AllowSharedBufferSour
   if (typeof name !== "string") {
     throw new TypeError("Expected algorithm.name to be a string");
   }
-  const create: unknown = (algorithm as Record<string, unknown>).create;
+  const create: unknown = Reflect.get(algorithm, "create");
   if (typeof create !== "function") {
     throw new TypeError("Expected algorithm.create to be a function");
   }
