@@ -102,7 +102,7 @@ Binary and text transforms are provided as dedicated subpath exports so the root
 
 ### Generic (`@web-stream-transforms/helpers`)
 
-All callback-based transforms (`Map`, `Filter`, `FlatMap`, `Tap`, `Scan`, `TakeWhile`, `DropWhile`) accept both synchronous and asynchronous (`PromiseLike`) callbacks.
+All callback-based transforms (`Map`, `Filter`, `FlatMap`, `Tap`, `Scan`, `TakeWhile`, `DropWhile`, and the `keySelector` of `Unique` / `DistinctUntilChanged`) accept both synchronous and asynchronous (`PromiseLike`) callbacks. The `keySelector` receives the chunk and its zero-based index in the input stream.
 
 - `MapTransformStream` / `map(mapper, options?)`: Maps each chunk to one chunk.
 - `FilterTransformStream` / `filter(predicate, options?)`: Forwards chunks matching a predicate.
@@ -114,6 +114,9 @@ All callback-based transforms (`Map`, `Filter`, `FlatMap`, `Tap`, `Scan`, `TakeW
 - `ScanTransformStream` / `scan(reducer, initialValue, options?)`: Accumulates state across chunks and emits each updated accumulator.
 - `TapTransformStream` / `tap(observer, options?)`: Invokes a side-effect observer for each chunk and forwards the chunk unchanged.
 - `ChunkTransformStream` / `chunk(size, options?)`: Groups input chunks into arrays of `size`. Emits the final partial array by default (`flushRemainder: true`); set `flushRemainder: false` to discard it.
+- `UniqueTransformStream` / `unique(keySelector?, options?)` or `unique(options?)`: Forwards only the first chunk for each distinct key, dropping later duplicates. Keys default to the chunk itself and are compared with `Set` SameValueZero equality, so object chunks compare by reference unless `keySelector` derives a structural key. Tracked keys are retained for the life of the stream and never evicted: without a limit, memory grows with the number of distinct keys, which is a structural risk on long-lived or high-cardinality streams. Set `maxTrackedKeys` to cap the tracked set (a chunk with a previously unseen key beyond the cap errors the stream with a `RangeError`; already-seen keys keep being dropped silently), or use `distinctUntilChanged` when only adjacent duplicates matter.
+- `DistinctUntilChangedTransformStream` / `distinctUntilChanged(keySelector?, options?)` or `distinctUntilChanged(options?)`: Forwards a chunk only when its key differs from the previous chunk's key, dropping adjacent duplicates. The first chunk is always forwarded, and only the previous key is retained, so memory use is bounded.
+- `SlidingWindowTransformStream` / `slidingWindow(size, options?)`: Emits arrays of the most recent `size` chunks, like `chunk(size)` but with overlapping windows. Windows start at input indexes `0, step, 2 * step, ...` (`step` defaults to `1`); a `step` larger than `size` skips the chunks between windows. Only full windows are emitted, so a trailing partial window produces no output. Each emitted array is newly created, but its elements are the original chunk references.
 - `PartitionStream` / `partition(source, predicate, options?)`: Splits one stream into two output streams by a predicate (see [Partitioning](#partitioning-two-outputs) below; unlike the other entries this is not a `TransformStream`, because it has two outputs).
 
 ### Partitioning (two outputs)

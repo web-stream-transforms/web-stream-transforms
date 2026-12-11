@@ -11,5 +11,14 @@ export { scan, ScanTransformStream } from "./ScanTransformStream.js";
 export { tap, TapTransformStream } from "./TapTransformStream.js";
 export { chunk, ChunkTransformStream } from "./ChunkTransformStream.js";
 export type { ChunkTransformStreamOptions } from "./ChunkTransformStream.js";
+export { unique, UniqueTransformStream } from "./UniqueTransformStream.js";
+export type { UniqueOptions } from "./UniqueTransformStream.js";
+export {
+  distinctUntilChanged,
+  DistinctUntilChangedTransformStream,
+} from "./DistinctUntilChangedTransformStream.js";
+export type { DistinctUntilChangedOptions } from "./DistinctUntilChangedTransformStream.js";
+export { slidingWindow, SlidingWindowTransformStream } from "./SlidingWindowTransformStream.js";
+export type { SlidingWindowOptions } from "./SlidingWindowTransformStream.js";
 export { partition, PartitionStream } from "./PartitionStream.js";
 export type { PartitionPredicate, PartitionStreamOptions } from "./PartitionStream.js";

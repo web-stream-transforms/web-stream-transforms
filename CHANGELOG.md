@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Added `UniqueTransformStream` / `unique`, `DistinctUntilChangedTransformStream` / `distinctUntilChanged`, and `SlidingWindowTransformStream` / `slidingWindow` to `@web-stream-transforms/helpers`. `unique` forwards only the first chunk per distinct key (SameValueZero comparison, optional synchronous or asynchronous `keySelector(chunk, index)`, and an optional `maxTrackedKeys` cap that errors with a `RangeError` when a previously unseen key would exceed it, while already-seen keys keep being dropped silently; tracked keys are never evicted, so without a cap memory grows with the number of distinct keys). `distinctUntilChanged` drops adjacent duplicates while retaining only the previous key. `slidingWindow(size, { step })` emits overlapping full windows of the most recent `size` chunks starting every `step` chunks (a `step` larger than `size` skips the chunks between windows, and a trailing partial window is never emitted).
+
 ### Changed
 
 - `@web-stream-transforms/helpers` (binary subpath) and `@web-stream-transforms/base-n` now recognize cross-realm `ArrayBuffer`/`SharedArrayBuffer` inputs via brand checks instead of `instanceof`, matching `@web-stream-transforms/digest`: buffers and views from another realm (for example another `vm` context or iframe) are accepted as the declared `AllowSharedBufferSource` input type promises, and `SharedArrayBuffer`-backed inputs are copied on normalization so later mutation of the shared memory cannot change bytes already consumed (previously, shared inputs to `helpers`/`base-n` were passed through without copying, so later shared mutation could leak into bytes already consumed). In `base-n`, `Uint8Array` subclass inputs such as Node.js `Buffer` are now also normalized into plain `Uint8Array` views, matching `helpers` and `digest`, instead of being passed through as-is.

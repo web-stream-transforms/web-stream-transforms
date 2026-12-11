@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   chunk,
   ChunkTransformStream,
+  distinctUntilChanged,
+  DistinctUntilChangedTransformStream,
   drop,
   DropTransformStream,
   dropWhile,
@@ -14,12 +16,16 @@ import {
   MapTransformStream,
   scan,
   ScanTransformStream,
+  slidingWindow,
+  SlidingWindowTransformStream,
   take,
   TakeTransformStream,
   takeWhile,
   TakeWhileTransformStream,
   tap,
   TapTransformStream,
+  unique,
+  UniqueTransformStream,
 } from "./index.js";
 
 function streamFrom<T>(items: readonly T[]): ReadableStream<T> {
@@ -67,6 +73,9 @@ describe("@web-stream-transforms/helpers", () => {
     expect(scan((acc: number, v: number) => acc + v, 0)).toBeInstanceOf(ScanTransformStream);
     expect(tap((_v: number) => {})).toBeInstanceOf(TapTransformStream);
     expect(chunk<number>(2)).toBeInstanceOf(ChunkTransformStream);
+    expect(unique<number>()).toBeInstanceOf(UniqueTransformStream);
+    expect(distinctUntilChanged<number>()).toBeInstanceOf(DistinctUntilChangedTransformStream);
+    expect(slidingWindow<number>(2)).toBeInstanceOf(SlidingWindowTransformStream);
 
     const seen: number[] = [];
     const result = await collect(
