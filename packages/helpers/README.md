@@ -15,7 +15,7 @@ npm install @web-stream-transforms/helpers
 
 ## Usage
 
-Every transform is exported both as a shorthand factory function (`map(...)`, `filter(...)`, etc.) and as a `TransformStream` subclass (`new *TransformStream(...)`), and each shorthand factory returns an instance of its corresponding class, so behavior and `instanceof` checks are identical. The one exception is partitioning: `partition(source, predicate, options?)` and `PartitionStream` split one stream into two outputs, so they are not `TransformStream`s (see [Partitioning](#partitioning-two-outputs) below).
+Every transform is exported both as a shorthand factory function (`map(...)`, `filter(...)`, etc.) and as a `TransformStream` subclass (`new *TransformStream(...)`), and each shorthand factory returns an instance of its corresponding class, so behavior and `instanceof` checks are identical. The exceptions are partitioning and the terminal functions: `partition(source, predicate, options?)` and `PartitionStream` split one stream into two outputs, so they are not `TransformStream`s (see [Partitioning](#partitioning-two-outputs) below), and the terminal functions (`toArray`, `forEach`, `reduce`, `some`, `every`, `find`) consume a source stream and resolve with a value, so they are plain functions with no class form (see [Terminal functions](#terminal-functions-consume-a-stream) below).
 
 ### Shorthand Factories
 
@@ -151,6 +151,36 @@ Behavior notes:
 - **Cancellation**: Cancelling one output discards the chunks routed to it (the predicate is still evaluated for the remaining output) and the other output runs to normal completion. Cancelling both outputs errors the writable side, which cancels a source connected through `pipeTo()` with the completing cancellation's reason.
 - **Errors**: An error from the source or the writable side, or a predicate that throws or rejects, errors both outputs with the same reason. Aborting the writable side errors both outputs even while a write is waiting for the outputs to unblock.
 - **Type arguments**: Let the output types be inferred from the predicate where possible. TypeScript does not infer the remaining type arguments when only some are given explicitly, so `new PartitionStream<Chunk>(guard)` does not narrow the outputs; omit the type arguments (annotating the predicate's parameter instead) or use `partition()`, which infers all of them.
+
+### Terminal functions (consume a stream)
+
+The terminal functions are the consuming counterparts of the transforms, mirroring the Iterator helpers terminal methods. Each takes a source stream as its first argument, locks it for the duration (the source must not already be locked), and returns a promise. Callbacks receive the chunk and its zero-based index, may be synchronous or asynchronous, and run sequentially: the next chunk is not read until the previous callback settles. Predicate results are evaluated by truthiness after awaiting.
+
+- `toArray(source, options?)`: Resolves with every chunk in a newly created mutable array (`[]` for an empty stream). Every chunk is retained, so do not use it on large or unbounded streams; set `maxItems` to cap collection. When the (`maxItems` + 1)-th chunk arrives it is not retained, the promise rejects with a `RangeError`, and the source is cancelled with that error as the reason; exactly `maxItems` chunks succeeds.
+- `forEach(source, callback, options?)`: Invokes `callback(chunk, index)` for each chunk and resolves with `undefined`.
+- `reduce(source, reducer, initialValue, options?)`: Folds chunks into an accumulator with `reducer(accumulator, chunk, index)` and resolves with it. `initialValue` is required, so an empty stream resolves with it unchanged. When `initialValue` does not determine the accumulator type on its own (for example `[]`, which would infer `never[]`), annotate it or give both type arguments explicitly (`reduce<Chunk, Acc>(...)`), as TypeScript has no partial type argument inference.
+- `some(source, predicate, options?)`: Resolves with `true` at the first chunk whose predicate result is truthy, cancelling the source; `false` when the stream ends without a match (including an empty stream).
+- `every(source, predicate, options?)`: Resolves with `false` at the first chunk whose predicate result is falsy, cancelling the source; `true` when every chunk matches (including an empty stream).
+- `find(source, predicate, options?)`: Resolves with the first chunk whose predicate result is truthy, cancelling the source; `undefined` when nothing matches. A synchronous type-guard predicate narrows the resolved chunk type; asynchronous predicates cannot narrow. When the input can contain `undefined`, "not found" and "found `undefined`" resolve with the same value; use `some` to capture the match, or wrap chunks, when the distinction matters.
+
+```ts
+import { find, map, reduce, toArray } from "@web-stream-transforms/helpers";
+
+const values = await toArray(source.pipeThrough(map((value: number) => value * 2)), {
+  maxItems: 1024,
+});
+const total = await reduce(numberSource, (acc, value) => acc + value, 0);
+const firstString = await find(mixedSource, (value): value is string => typeof value === "string");
+// firstString: string | undefined
+```
+
+Behavior notes:
+
+- **Early termination and errors**: `some`, `every`, and `find` cancel the source with no reason once their result is determined. A callback that throws or rejects cancels the source with that reason and rejects the returned promise with it; a source error rejects with the original reason without cancelling. Cancellation is started but never awaited, so a source that does not settle its cancellation cannot hang an already-determined result.
+- **Cancellation failure**: If cancelling the source fails, the determined result is kept and the failure is reported to `options.onCancelError` (called synchronously, at most once, possibly after the returned promise has settled). Without `onCancelError`, cancellation failures are silently ignored. Errors thrown or rejected by `onCancelError` itself are swallowed.
+- **Abort**: `options.signal` aborts consumption: the promise rejects with `signal.reason` and the source is cancelled with that reason, without awaiting cancellation completion. An already-aborted signal rejects without reading any chunk but still cancels the source. Aborting while an asynchronous callback is running rejects immediately; the callback cannot be interrupted, its late result is discarded, and no further chunk is read. The first terminal event to be determined wins when abort, callback failure, and source error race.
+- **Validation**: Invalid arguments reject with a `TypeError` (or a `RangeError` for an out-of-range `maxItems`) before any reader is acquired, leaving the source neither locked nor cancelled. Validation runs before the signal is checked, so an invalid argument rejects with the validation error even for an already-aborted signal.
+- **Lock release**: The reader lock is always released eventually. When abort interrupts a pending read, release happens after that read settles, so the lock may briefly outlive the rejection.
 
 ### Binary (`@web-stream-transforms/helpers/binary`)
 

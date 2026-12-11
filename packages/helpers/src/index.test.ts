@@ -8,22 +8,28 @@ import {
   DropTransformStream,
   dropWhile,
   DropWhileTransformStream,
+  every,
   filter,
   FilterTransformStream,
+  find,
   flatMap,
   FlatMapTransformStream,
+  forEach,
   map,
   MapTransformStream,
+  reduce,
   scan,
   ScanTransformStream,
   slidingWindow,
   SlidingWindowTransformStream,
+  some,
   take,
   TakeTransformStream,
   takeWhile,
   TakeWhileTransformStream,
   tap,
   TapTransformStream,
+  toArray,
   unique,
   UniqueTransformStream,
 } from "./index.js";
@@ -96,5 +102,19 @@ describe("@web-stream-transforms/helpers", () => {
 
     expect(seen).toEqual([2, 3, 4]);
     expect(result).toEqual([[20, 21], [50, 51], [90]]);
+  });
+
+  it("exposes terminal functions that consume a source stream", async () => {
+    await expect(toArray(streamFrom([1, 2, 3]).pipeThrough(map(v => v * 2))))
+      .resolves.toEqual([2, 4, 6]);
+    const seen: number[] = [];
+    await forEach(streamFrom([1, 2]), (v) => {
+      seen.push(v);
+    });
+    expect(seen).toEqual([1, 2]);
+    await expect(reduce(streamFrom([1, 2, 3]), (acc, v) => acc + v, 0)).resolves.toBe(6);
+    await expect(some(streamFrom([1, 2]), v => v === 2)).resolves.toBe(true);
+    await expect(every(streamFrom([1, 2]), v => v > 0)).resolves.toBe(true);
+    await expect(find(streamFrom([1, 2]), v => v === 2)).resolves.toBe(2);
   });
 });
