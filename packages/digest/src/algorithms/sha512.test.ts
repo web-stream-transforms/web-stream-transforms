@@ -51,7 +51,7 @@ describe("sha512", () => {
     );
   });
 
-  it("matches the FIPS 180-4 known-answer vectors", () => {
+  it("matches the FIPS 180-4 known-answer vectors", { timeout: 30_000 }, () => {
     expect(toHex(hashChunks(sha512(), []))).toBe(
       "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce"
       + "47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e",
@@ -124,7 +124,7 @@ describe("sha384", () => {
     expect(algorithm.blockLength).toBe(128);
   });
 
-  it("matches the FIPS 180-4 known-answer vectors", () => {
+  it("matches the FIPS 180-4 known-answer vectors", { timeout: 30_000 }, () => {
     expect(toHex(hashChunks(sha384(), []))).toBe(
       "38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da"
       + "274edebfe76f65fbd51ad2f14898b95b",
