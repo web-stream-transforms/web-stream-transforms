@@ -41,7 +41,7 @@ const hex = Array.from(digestBytes, (b) => b.toString(16).padStart(2, "0")).join
 
 ### Shorthand factories
 
-The root `digest()` factory is shorthand for the stream class, for any algorithm (including custom ones). Each algorithm subpath also provides a `digest()` shorthand specialized to that algorithm:
+The root `digest()` factory is shorthand for the stream class, for any algorithm (including custom ones). Each algorithm subpath (that is, every subpath except `./hmac` and `./verify`) also provides a `digest()` shorthand specialized to that algorithm:
 
 ```ts
 import { crc32c, digest } from "@web-stream-transforms/digest";
@@ -101,7 +101,12 @@ Only cryptographic hashes can be used: `sha256()` / `sha384()` / `sha512()` retu
 import { verify, sha384 } from "@web-stream-transforms/digest";
 
 // Write to a temporary location first; only promote it if this resolves.
-await downloadBody.pipeThrough(verify(sha384(), expectedDigest)).pipeTo(tempWritable);
+try {
+  await downloadBody.pipeThrough(verify(sha384(), expectedDigest)).pipeTo(tempWritable);
+} catch (error) {
+  await discardTemp();
+  throw error;
+}
 ```
 
 On mismatch the stream errors with `DigestMismatchError` (carrying only the non-secret `algorithm` name — never the expected or actual digest, which could serve as an oracle for HMAC verification), so `pipeTo()` rejects and the caller can discard the result. The expected value is validated in the constructor (`RangeError` on length mismatch) and defensively copied.
@@ -146,7 +151,7 @@ const byteSum: DigestAlgorithm = {
 
 Hasher contract: `digest()` is called exactly once, when the input ends. Calling `update()` after `digest()` is not supported. Checksum algorithms return their 32-bit value as 4 big-endian bytes.
 
-## Algorithms
+## Algorithms & Subpaths
 
 | Subpath | Factory | Output | Purpose |
 | --- | --- | --- | --- |

@@ -144,6 +144,11 @@ const nonPositives = stream.unmatched;
 // Consume both outputs concurrently, then await `piping` as well: leaving it
 // un-awaited can hide errors as unhandled rejections, while awaiting it
 // before consuming the outputs can deadlock on backpressure.
+await Promise.all([
+  piping,
+  positives.pipeTo(positivesWritable),
+  nonPositives.pipeTo(nonPositivesWritable),
+]);
 ```
 
 Behavior notes:
@@ -226,7 +231,7 @@ All binary transforms accept any `AllowSharedBufferSource` (`Uint8Array`, `Array
 - **Trailing delimiters**: `BinarySplitTransformStream`, `TextLineTransformStream`, and `TextSplitTransformStream` treat a trailing delimiter as terminating the final record rather than emitting an extra empty trailing record (e.g., `"a,b,"` split by `","` yields `["a", "b"]`).
 - **Length limits**: `maxChunkByteLength`, `maxLineLength`, and `maxChunkLength` bound each emitted/buffered record (measured in bytes for binary and UTF-16 code units for text), rather than capping temporary allocations from a single oversized input chunk.
 - **Partition buffering**: `PartitionStream` buffers chunks for an output that is not being read; `maxBufferedChunks` bounds that per-output buffer (see [Partitioning](#partitioning-two-outputs)).
-- **Binary buffer ownership**: Node.js `Buffer` inputs and other `ArrayBufferView` subclasses are normalized to plain `Uint8Array` views. `BinaryChunkTransformStream` and `BinarySplitTransformStream` copy emitted/retained slices (and the delimiter) so mutating the original `Buffer` does not affect output, whereas `BinaryTakeTransformStream` and `BinaryDropTransformStream` emit zero-copy `Uint8Array` views over the input buffer.
+- **Binary buffer ownership**: Node.js `Buffer` inputs and other `ArrayBufferView` subclasses are normalized to plain `Uint8Array` views. `BinaryChunkTransformStream` and `BinarySplitTransformStream` copy emitted/retained slices (and the delimiter) so mutating the original `Buffer` does not affect output, whereas `BinaryTakeTransformStream` and `BinaryDropTransformStream` emit zero-copy `Uint8Array` views over the input buffer. Inputs backed by a `SharedArrayBuffer` are the exception: they are copied on normalization, so later mutation of the shared memory cannot change bytes already consumed.
 
 ## Development
 
