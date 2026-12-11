@@ -1,0 +1,57 @@
+{
+  "name": "@web-stream-transforms/crypto",
+  "version": "1.2.0",
+  "description": "Composable Web Streams TransformStreams for streaming authenticated encryption (AES-GCM-HKDF streaming AEAD, Tink-compatible wire format)",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=24"
+  },
+  "keywords": [
+    "web-streams",
+    "streams",
+    "transformstream",
+    "web-stream-transforms",
+    "crypto",
+    "encryption",
+    "aes-gcm",
+    "aead",
+    "streaming-aead",
+    "tink"
+  ],
+  "license": "MIT",
+  "author": "juners",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/web-stream-transforms/web-stream-transforms.git",
+    "directory": "packages/crypto"
+  },
+  "homepage": "https://github.com/web-stream-transforms/web-stream-transforms/tree/main/packages/crypto#readme",
+  "bugs": {
+    "url": "https://github.com/web-stream-transforms/web-stream-transforms/issues"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc --build tsconfig.build.json --force",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "clean": "node -e \"const fs = require('node:fs'); fs.rmSync('dist', { recursive: true, force: true }); fs.rmSync('tsconfig.build.tsbuildinfo', { force: true });\"",
+    "prepack": "node -e \"require('node:fs').cpSync('../../CHANGELOG.md', 'CHANGELOG.md')\"",
+    "postpack": "node -e \"require('node:fs').rmSync('CHANGELOG.md', { force: true })\""
+  }
+}

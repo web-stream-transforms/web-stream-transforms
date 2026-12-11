@@ -12,6 +12,7 @@ const packages = [
   "helpers",
   "base-n",
   "digest",
+  "crypto",
 ];
 
 function runNpm(args: string[], cwd: string, cacheDir: string): string {
@@ -190,6 +191,13 @@ import {
   timingSafeEqual as subTimingSafeEqual,
   verify as subVerify,
 } from "@web-stream-transforms/digest/verify";
+import {
+  DecryptError,
+  DecryptTransformStream,
+  EncryptTransformStream,
+  decrypt,
+  encrypt,
+} from "@web-stream-transforms/crypto";
 
 assert.equal(subSha256().name, sha256().name);
 assert.equal(subSha384().name, sha384().name);
@@ -411,6 +419,29 @@ await assert.rejects(
   Array.fromAsync(from([encoder.encode("abc")]).pipeThrough(verify(sha256(), new Uint8Array(32)))),
   DigestMismatchError,
 );
+const cryptoKey = new Uint8Array(32).map((_, i) => i);
+const cryptoAd = encoder.encode("smoke");
+const ciphertext = Buffer.concat(await Array.fromAsync(
+  from([encoder.encode("hello "), encoder.encode("streaming encryption")])
+    .pipeThrough(encrypt(cryptoKey, { additionalData: cryptoAd, ciphertextSegmentSize: 64 })),
+));
+const decrypted = Buffer.concat(await Array.fromAsync(
+  from([ciphertext]).pipeThrough(new DecryptTransformStream(cryptoKey, {
+    additionalData: cryptoAd,
+    ciphertextSegmentSize: 64,
+  })),
+));
+assert.equal(decoder.decode(decrypted), "hello streaming encryption");
+const tampered = Buffer.from(ciphertext);
+tampered[tampered.length - 1] ^= 1;
+await assert.rejects(
+  Array.fromAsync(from([tampered]).pipeThrough(decrypt(cryptoKey, {
+    additionalData: cryptoAd,
+    ciphertextSegmentSize: 64,
+  }))),
+  DecryptError,
+);
+assert.ok(new EncryptTransformStream(cryptoKey) instanceof TransformStream);
 console.log("ESM smoke test passed.");
 `,
   );
@@ -439,6 +470,7 @@ const specifiers = [
   "@web-stream-transforms/digest/adler32",
   "@web-stream-transforms/digest/hmac",
   "@web-stream-transforms/digest/verify",
+  "@web-stream-transforms/crypto",
 ];
 for (const s of specifiers) {
   const mod = require(s);
@@ -570,6 +602,17 @@ import {
   verify as subVerify,
 } from "@web-stream-transforms/digest/verify";
 import type { VerifyTransformStreamOptions as SubVerifyOptions } from "@web-stream-transforms/digest/verify";
+import {
+  DecryptError as CryptoDecryptError,
+  DecryptTransformStream as CryptoDecryptStream,
+  EncryptTransformStream as CryptoEncryptStream,
+  decrypt as cryptoDecrypt,
+  encrypt as cryptoEncrypt,
+} from "@web-stream-transforms/crypto";
+import type {
+  DecryptTransformStreamOptions,
+  EncryptTransformStreamOptions,
+} from "@web-stream-transforms/crypto";
 
 const hmacCapable: HmacCapableAlgorithm[] = [sha256(), sha384(), sha512(), subSha256(), subSha384(), subSha512()];
 const subHmacCapable: SubHmacCapableAlgorithm = sha256();
@@ -624,6 +667,19 @@ const hmacCrc = hmac(crc32(), new Uint8Array([1]));
 const hmacAdler = hmac(adler32(), new Uint8Array([1]));
 // @ts-expect-error hmac() results have no blockLength; nesting is a type error
 const hmacNested = hmac(hmac(sha256(), new Uint8Array([1])), new Uint8Array([1]));
+const cryptoOptions: EncryptTransformStreamOptions = {
+  ciphertextSegmentSize: 65536,
+  additionalData: new Uint8Array([1]),
+  keyLength: 256,
+};
+const cryptoDecryptOptions: DecryptTransformStreamOptions = cryptoOptions;
+const cryptoSharedOptions: EncryptTransformStreamOptions = cryptoDecryptOptions;
+const cryptoEncryptStream: TransformStream<AllowSharedBufferSource, Uint8Array> =
+  cryptoEncrypt(new Uint8Array(32), cryptoSharedOptions);
+const cryptoDecryptStream = new CryptoDecryptStream(new Uint8Array(16), { keyLength: 128 });
+const cryptoEncryptClassStream = new CryptoEncryptStream(new Uint8Array(16));
+const cryptoDecryptShorthand = cryptoDecrypt(new Uint8Array(32));
+const cryptoError: Error = new CryptoDecryptError();
 
 const codecs: BaseNCodec[] = [
   hex(),
@@ -750,7 +806,7 @@ const textLine = new TextLineTransformStream();
 const textSplit = new TextSplitTransformStream(",");
 const textJoin = new TextJoinTransformStream(",");
 
-void [enc, dec, shorthandEnc, shorthandDec, subShorthandEnc, subShorthandDec, subShorthandViewEnc, subShorthandBytesDec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk, partitionGuard, partitionGuardStrings, partitionGuardNumbers, isStringValue, partitionGenericGuard, partitionGenericGuardStrings, partitionGenericGuardNumbers, partitionInlineGenericGuard, partitionInlineGenericGuardStrings, partitionInlineGenericGuardNumbers, partitionInlineGenericGuardNumbersRoundTrip, partitionPlain, partitionStream, partitionStreamMatched, partitionStreamUnmatched, partitionPlainStream, partitionPlainMatched, partitionPlainUnmatched, partitionPlainUnmatchedRoundTrip, partitionGuardOptions, uniqueStream, uniqueByLength, uniqueOptions, distinctStream, distinctByLength, sliding, slidingShorthand, uniqueOptionsType, distinctOptionsType, slidingOptionsType, terminalOptionsType, toArrayOptionsType, terminalArray, terminalForEach, terminalReduce, terminalSome, terminalEvery, terminalFind, terminalFindPlain, zipOptionsType, zipped, concatOptionsType, concatenated, chunkOfType, binChunk, binTake, binDrop, binSplit, textLine, textSplit, textJoin, digestAlgorithms, digestStreamInstance, digestPromise, digestOptions, digestShorthand, subSha256DigestStream, subSha384DigestStream, subSha512DigestStream, subCrc32DigestStream, subCrc32cDigestStream, subAdler32DigestStream, digestStreamResult, verifyStream, verifyClassStream, subVerifyStream, subVerifyClassStream, mismatchError, subMismatchError, mismatchAlgorithm, timingEqual, subTimingEqual, plainDigestBytes, plainDigestPromise, hmacCrc, hmacAdler, hmacNested];
+void [enc, dec, shorthandEnc, shorthandDec, subShorthandEnc, subShorthandDec, subShorthandViewEnc, subShorthandBytesDec, map, asyncMap, filter, take, takeWhile, drop, dropWhile, flatMap, scan, tap, chunk, partitionGuard, partitionGuardStrings, partitionGuardNumbers, isStringValue, partitionGenericGuard, partitionGenericGuardStrings, partitionGenericGuardNumbers, partitionInlineGenericGuard, partitionInlineGenericGuardStrings, partitionInlineGenericGuardNumbers, partitionInlineGenericGuardNumbersRoundTrip, partitionPlain, partitionStream, partitionStreamMatched, partitionStreamUnmatched, partitionPlainStream, partitionPlainMatched, partitionPlainUnmatched, partitionPlainUnmatchedRoundTrip, partitionGuardOptions, uniqueStream, uniqueByLength, uniqueOptions, distinctStream, distinctByLength, sliding, slidingShorthand, uniqueOptionsType, distinctOptionsType, slidingOptionsType, terminalOptionsType, toArrayOptionsType, terminalArray, terminalForEach, terminalReduce, terminalSome, terminalEvery, terminalFind, terminalFindPlain, zipOptionsType, zipped, concatOptionsType, concatenated, chunkOfType, binChunk, binTake, binDrop, binSplit, textLine, textSplit, textJoin, digestAlgorithms, digestStreamInstance, digestPromise, digestOptions, digestShorthand, subSha256DigestStream, subSha384DigestStream, subSha512DigestStream, subCrc32DigestStream, subCrc32cDigestStream, subAdler32DigestStream, digestStreamResult, verifyStream, verifyClassStream, subVerifyStream, subVerifyClassStream, mismatchError, subMismatchError, mismatchAlgorithm, timingEqual, subTimingEqual, plainDigestBytes, plainDigestPromise, hmacCrc, hmacAdler, hmacNested, cryptoEncryptStream, cryptoDecryptStream, cryptoEncryptClassStream, cryptoDecryptShorthand, cryptoError];
 `,
   );
   runNode([tscScript, "--noEmit", "-p", join(consumerDir, "tsconfig.json")], consumerDir);

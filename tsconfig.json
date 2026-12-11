@@ -4,6 +4,7 @@
   "references": [
     { "path": "./packages/helpers/tsconfig.build.json" },
     { "path": "./packages/base-n/tsconfig.build.json" },
-    { "path": "./packages/digest/tsconfig.build.json" }
+    { "path": "./packages/digest/tsconfig.build.json" },
+    { "path": "./packages/crypto/tsconfig.build.json" }
   ]
 }
