@@ -102,9 +102,14 @@ await response.body!
 
 // Decrypt into a temporary sink and commit only after normal close:
 // plaintext flows before the whole stream is authenticated.
-await ciphertextReadable
-  .pipeThrough(decrypt(key, { additionalData }))
-  .pipeTo(temporaryWritable);
+try {
+  await ciphertextReadable
+    .pipeThrough(decrypt(key, { additionalData }))
+    .pipeTo(temporaryWritable);
+} catch (error) {
+  await discardTemporary();
+  throw error;
+}
 await commitTemporary();
 ```
 

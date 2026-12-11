@@ -9,6 +9,13 @@ this package does not.
 The sibling package `@web-stream-transforms/digest` covers hashing, HMAC, and checksums;
 this package covers encryption. Neither depends on the other.
 
+## Requirements
+
+- **Runtime**: Any JavaScript runtime with the Web Streams API and the Web Crypto API
+  (`globalThis.crypto.subtle`).
+- **Node.js**: Node.js 24 or newer is declared in `engines` for package tooling and native
+  CommonJS `require()` support for ESM packages.
+
 ## Install
 
 ```sh
@@ -68,8 +75,9 @@ The key is either raw key bytes or an HKDF `CryptoKey`:
   decryption fails.
 
 An AES-GCM `CryptoKey` cannot be used: its key material cannot feed HKDF. There is no
-`crypto.subtle.generateKey("HKDF")`; generate raw bytes and import them, optionally
-non-extractable so the key can be stored in IndexedDB without exposing the bytes:
+`crypto.subtle.generateKey("HKDF")`; generate raw bytes and import them as a
+non-extractable key (Web Crypto requires HKDF keys to be non-extractable), which can then
+be stored in IndexedDB without exposing the bytes:
 
 ```ts
 const keyBytes = crypto.getRandomValues(new Uint8Array(32));

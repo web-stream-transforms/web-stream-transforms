@@ -1,6 +1,6 @@
 {
   "name": "@web-stream-transforms/digest",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Composable Web Streams TransformStreams for incremental hashing, HMAC, verification, and checksums (SHA-256, SHA-384, SHA-512, CRC32, CRC32C, Adler-32)",
   "publishConfig": {
     "access": "public"
