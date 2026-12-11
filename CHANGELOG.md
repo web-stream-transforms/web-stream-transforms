@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- `@web-stream-transforms/helpers` (binary subpath) and `@web-stream-transforms/base-n` now recognize cross-realm `ArrayBuffer`/`SharedArrayBuffer` inputs via brand checks instead of `instanceof`, matching `@web-stream-transforms/digest`: buffers and views from another realm (for example another `vm` context or iframe) are accepted as the declared `AllowSharedBufferSource` input type promises, and `SharedArrayBuffer`-backed inputs are copied on normalization so later mutation of the shared memory cannot change bytes already consumed. This only widens the accepted input range.
+- Added the `web-stream-transforms` keyword to all packages (`helpers`, `base-n`, and `digest`).
+
 ## [1.1.0] - 2026-12-11
 
 ### Added
