@@ -39,3 +39,15 @@ export interface DigestAlgorithm {
   /** Creates a fresh incremental hasher for one stream. */
   create(): DigestHasher
 }
+
+/**
+ * A {@link DigestAlgorithm} that can be used with `hmac()`: a cryptographic
+ * hash that exposes its compression block length. Checksum algorithms
+ * (CRC32, CRC32C, Adler-32) deliberately do not implement this interface,
+ * so passing them to `hmac()` is a type error. Custom algorithms become
+ * HMAC-capable by providing `blockLength`.
+ */
+export interface HmacCapableAlgorithm extends DigestAlgorithm {
+  /** Compression block length in bytes (e.g. 64 for SHA-256, 128 for SHA-512). */
+  readonly blockLength: number
+}

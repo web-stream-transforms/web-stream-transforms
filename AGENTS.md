@@ -6,7 +6,7 @@
 - Publishable packages are released independently with `"sideEffects": false` and ESM-native exports (compatible with Node.js 24+ `require()`):
   - `@web-stream-transforms/helpers` (`packages/helpers`): generic transforms at `.`, plus `./binary` and `./text` subpath exports.
   - `@web-stream-transforms/base-n` (`packages/base-n`): `BaseNEncoderStream`, `BaseNDecoderStream`, and codecs at `.` plus `./hex`, `./base32`, `./base58`, `./base64`, and `./base85`.
-  - `@web-stream-transforms/digest` (`packages/digest`): passthrough `DigestTransformStream` and `digest` shorthand with pluggable algorithms at `.` plus `./sha256`, `./crc32`, and `./crc32c`.
+  - `@web-stream-transforms/digest` (`packages/digest`): passthrough `DigestTransformStream` and `digest` shorthand with pluggable algorithms at `.` plus `./sha256`, `./sha384`, `./sha512`, `./crc32`, `./crc32c`, and `./adler32`, `hmac` at `.` and `./hmac`, verification (`VerifyTransformStream`, `verify`, `timingSafeEqual`, `DigestMismatchError`) at `.` and `./verify`, and the sink-shaped `digestStream` at `.` only.
 - Keep runtime packages free of runtime dependencies and built exclusively on standard Web APIs (Web Streams API, and Web Crypto API for Base58Check). Do not import `node:*` modules in `packages/*/src/`.
 
 ## Coding Conventions
@@ -67,7 +67,7 @@ npm run test:smoke
 
 - `packages/helpers/src/`: generic transforms, `binary/` subpath, `text/` subpath, and shared `types.ts`.
 - `packages/base-n/src/`: `BaseNEncoderStream`, `BaseNDecoderStream`, `codecs/` (`hex`, `base32`, `base58`, `base64`, `base85`), `types.ts`, and `utils.ts`.
-- `packages/digest/src/`: `DigestTransformStream`, `algorithms/` (`sha256`, `crc32`, `crc32c`, `crc32Core`), `types.ts`, and `utils.ts`.
+- `packages/digest/src/`: `DigestTransformStream`, `digestStream`, `hmac`, `verify`, `algorithms/` (`sha256`, `sha384`, `sha512`, `sha512Core`, `crc32`, `crc32c`, `crc32Core`, `adler32`), `types.ts`, and `utils.ts`.
 - `examples/`: runnable examples (e.g. `base64-chunk-boundaries/`) with standalone TypeScript configs.
 - `utils/smoke-test.ts`: isolated packed-tarball ESM, CJS, and `.d.ts` consumer verification.
 - `.github/workflows/`: CI checks (`test.yml`) and npm/GitHub Packages release workflow (`publish.yml`).

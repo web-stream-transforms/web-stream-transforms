@@ -1,7 +1,7 @@
 {
   "name": "@web-stream-transforms/digest",
   "version": "1.1.0",
-  "description": "Composable Web Streams TransformStreams for incremental hashing and checksums (SHA-256, CRC32, CRC32C)",
+  "description": "Composable Web Streams TransformStreams for incremental hashing, HMAC, verification, and checksums (SHA-256, SHA-384, SHA-512, CRC32, CRC32C, Adler-32)",
   "publishConfig": {
     "access": "public"
   },
@@ -20,7 +20,11 @@
     "sha256",
     "crc32",
     "crc32c",
-    "checksum"
+    "checksum",
+    "sha384",
+    "sha512",
+    "hmac",
+    "adler32"
   ],
   "license": "MIT",
   "author": "juners",
@@ -50,6 +54,16 @@
       "import": "./dist/algorithms/sha256.js",
       "default": "./dist/algorithms/sha256.js"
     },
+    "./sha384": {
+      "types": "./dist/algorithms/sha384.d.ts",
+      "import": "./dist/algorithms/sha384.js",
+      "default": "./dist/algorithms/sha384.js"
+    },
+    "./sha512": {
+      "types": "./dist/algorithms/sha512.d.ts",
+      "import": "./dist/algorithms/sha512.js",
+      "default": "./dist/algorithms/sha512.js"
+    },
     "./crc32": {
       "types": "./dist/algorithms/crc32.d.ts",
       "import": "./dist/algorithms/crc32.js",
@@ -59,6 +73,21 @@
       "types": "./dist/algorithms/crc32c.d.ts",
       "import": "./dist/algorithms/crc32c.js",
       "default": "./dist/algorithms/crc32c.js"
+    },
+    "./adler32": {
+      "types": "./dist/algorithms/adler32.d.ts",
+      "import": "./dist/algorithms/adler32.js",
+      "default": "./dist/algorithms/adler32.js"
+    },
+    "./hmac": {
+      "types": "./dist/hmac.d.ts",
+      "import": "./dist/hmac.js",
+      "default": "./dist/hmac.js"
+    },
+    "./verify": {
+      "types": "./dist/verify.d.ts",
+      "import": "./dist/verify.js",
+      "default": "./dist/verify.js"
     }
   },
   "types": "./dist/index.d.ts",

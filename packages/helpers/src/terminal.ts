@@ -212,7 +212,7 @@ async function consume<Chunk, Result>(
   let finished = false;
   let aborted = false;
   let abortReason: unknown;
-  let rejectAbort: (reason: unknown) => void = () => undefined;
+  let rejectAbort!: (reason: unknown) => void;
   const abortPromise = new Promise<never>((_resolve, reject) => {
     rejectAbort = reject;
   });
