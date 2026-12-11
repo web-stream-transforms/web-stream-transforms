@@ -22,5 +22,7 @@ export { slidingWindow, SlidingWindowTransformStream } from "./SlidingWindowTran
 export type { SlidingWindowOptions } from "./SlidingWindowTransformStream.js";
 export { partition, PartitionStream } from "./PartitionStream.js";
 export type { PartitionPredicate, PartitionStreamOptions } from "./PartitionStream.js";
+export { concat, zip } from "./multiInput.js";
+export type { ChunkOf, ConcatOptions, ZipOptions } from "./multiInput.js";
 export { every, find, forEach, reduce, some, toArray } from "./terminal.js";
 export type { TerminalOptions, ToArrayOptions } from "./terminal.js";

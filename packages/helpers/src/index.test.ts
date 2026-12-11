@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   chunk,
+  concat,
   ChunkTransformStream,
   distinctUntilChanged,
   DistinctUntilChangedTransformStream,
@@ -32,6 +33,7 @@ import {
   toArray,
   unique,
   UniqueTransformStream,
+  zip,
 } from "./index.js";
 
 function streamFrom<T>(items: readonly T[]): ReadableStream<T> {
@@ -116,5 +118,12 @@ describe("@web-stream-transforms/helpers", () => {
     await expect(some(streamFrom([1, 2]), v => v === 2)).resolves.toBe(true);
     await expect(every(streamFrom([1, 2]), v => v > 0)).resolves.toBe(true);
     await expect(find(streamFrom([1, 2]), v => v === 2)).resolves.toBe(2);
+  });
+
+  it("exposes multi-input functions that combine source streams", async () => {
+    await expect(collect(zip([streamFrom([1, 2, 3]), streamFrom(["a", "b"])])))
+      .resolves.toEqual([[1, "a"], [2, "b"]]);
+    await expect(collect(concat([streamFrom([1, 2]), streamFrom<number>([]), streamFrom([3])])))
+      .resolves.toEqual([1, 2, 3]);
   });
 });
