@@ -70,6 +70,6 @@ npm run test:smoke
 - `packages/base-n/src/`: `BaseNEncoderStream`, `BaseNDecoderStream`, `codecs/` (`hex`, `base32`, `base58`, `base64`, `base85`), `types.ts`, and `utils.ts`.
 - `packages/crypto/src/`: `EncryptTransformStream`, `DecryptTransformStream`, `DecryptError`, `core.ts`, `types.ts`, and `utils.ts`.
 - `packages/digest/src/`: `DigestTransformStream`, `digestStream`, `hmac`, `verify`, `algorithms/` (`sha256`, `sha384`, `sha512`, `sha512Core`, `crc32`, `crc32c`, `crc32Core`, `adler32`), `types.ts`, and `utils.ts`.
-- `examples/`: runnable examples (`base64-chunk-boundaries/`, `base-n-record-mode/`, `crypto-streaming-encryption/`, `digest-verify/`, `helpers-ndjson-pipeline/`) with standalone TypeScript configs; typechecked via root `typecheck` and executed in CI via `npm run test:examples`.
+- `examples/`: runnable examples (`base64-chunk-boundaries/`, `base-n-record-mode/`, `crypto-streaming-encryption/`, `digest-verify/`, `helpers-ndjson-pipeline/`) with standalone TypeScript configs; typechecked via root `typecheck` and executed via `npm run test:examples`.
 - `utils/smoke-test.ts`: isolated packed-tarball ESM, CJS, and `.d.ts` consumer verification.
 - `.github/workflows/`: CI checks (`test.yml`) and npm/GitHub Packages release workflow (`publish.yml`).
