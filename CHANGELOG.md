@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Added a "See Also" section to the `@web-stream-transforms/helpers` README linking the WHATWG Streams Standard, the TC39 Iterator Helpers, Joint Iteration (`Iterator.zip`), and Iterator Sequencing (`Iterator.concat`) proposals, and the MDN `TransformStream()` constructor reference. Documentation only; no API or behavior change.
+- Trimmed the root README (shorter helpers summary, shorthand factories in the usage example, per-package install wording, npm keyword search link) and added runnable examples under `examples/` for crypto (streaming encryption with truncation detection), digest (SHA-256 passthrough, verification, HMAC), helpers (NDJSON pipeline with `partition` and terminal functions), and base-n record mode, joining the existing Base64 chunk-boundaries example. Examples are typechecked by the root `typecheck` script (which CI runs) and executable via `npm run test:examples` so they cannot silently rot.
+
 ## [1.2.0] - 2026-12-11
 
 ### Added

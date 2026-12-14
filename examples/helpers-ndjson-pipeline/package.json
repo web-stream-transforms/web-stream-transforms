@@ -1,0 +1,15 @@
+{
+  "name": "example-helpers-ndjson-pipeline",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node index.mts"
+  },
+  "dependencies": {
+    "@web-stream-transforms/helpers": "^1.0.0"
+  }
+}

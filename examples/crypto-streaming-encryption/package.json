@@ -1,0 +1,15 @@
+{
+  "name": "example-crypto-streaming-encryption",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node index.mts"
+  },
+  "dependencies": {
+    "@web-stream-transforms/crypto": "^1.0.0"
+  }
+}

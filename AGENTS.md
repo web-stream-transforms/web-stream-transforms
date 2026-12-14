@@ -39,7 +39,7 @@ When adding or changing public APIs, subpaths, packages, or examples:
 - Update `utils/smoke-test.ts` (which packs tarballs and verifies ESM imports, CJS `require()`, runtime behavior, and `.d.ts` typechecking with `skipLibCheck: false`).
 - Update the relevant package `README.md`, root `README.md` if package summaries change, and `CHANGELOG.md` under `## [Unreleased]` for notable user-facing changes.
 - If adding a new workspace package, also add its `tsconfig.build.json` to root `tsconfig.json` `references` and register it in `utils/smoke-test.ts`.
-- If adding a new example under `examples/`, add its `tsc -p ... --noEmit` check to root `package.json`'s `typecheck` script.
+- If adding a new example under `examples/`, add its `tsc -p ... --noEmit` check to root `package.json`'s `typecheck` script. Add it to the `test:examples` script (which CI executes) only if it is headless, self-terminating, non-interactive, and network-free; browser/server/interactive examples stay out of `test:examples` and document their manual run steps instead. See `examples/README.md`.
 
 ## Validation Commands
 
@@ -70,6 +70,6 @@ npm run test:smoke
 - `packages/base-n/src/`: `BaseNEncoderStream`, `BaseNDecoderStream`, `codecs/` (`hex`, `base32`, `base58`, `base64`, `base85`), `types.ts`, and `utils.ts`.
 - `packages/crypto/src/`: `EncryptTransformStream`, `DecryptTransformStream`, `DecryptError`, `core.ts`, `types.ts`, and `utils.ts`.
 - `packages/digest/src/`: `DigestTransformStream`, `digestStream`, `hmac`, `verify`, `algorithms/` (`sha256`, `sha384`, `sha512`, `sha512Core`, `crc32`, `crc32c`, `crc32Core`, `adler32`), `types.ts`, and `utils.ts`.
-- `examples/`: runnable examples (e.g. `base64-chunk-boundaries/`) with standalone TypeScript configs.
+- `examples/`: runnable examples (`base64-chunk-boundaries/`, `base-n-record-mode/`, `crypto-streaming-encryption/`, `digest-verify/`, `helpers-ndjson-pipeline/`) with standalone TypeScript configs; typechecked via root `typecheck` and executed via `npm run test:examples`.
 - `utils/smoke-test.ts`: isolated packed-tarball ESM, CJS, and `.d.ts` consumer verification.
 - `.github/workflows/`: CI checks (`test.yml`) and npm/GitHub Packages release workflow (`publish.yml`).
