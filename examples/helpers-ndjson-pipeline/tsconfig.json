@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": [
+      "ESNext",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@web-stream-transforms/helpers": [
+        "../../packages/helpers/src/index.ts",
+        "./node_modules/@web-stream-transforms/helpers"
+      ],
+      "@web-stream-transforms/helpers/text": [
+        "../../packages/helpers/src/text/index.ts",
+        "./node_modules/@web-stream-transforms/helpers/dist/text/index.d.ts"
+      ]
+    },
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": [
+    "*.mts"
+  ]
+}

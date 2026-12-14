@@ -11,8 +11,9 @@
     "test:watch": "vitest watch --coverage",
     "test": "vitest run --coverage --coverage.reporter=cobertura --coverage.reporter=text",
     "test:smoke": "node utils/smoke-test.ts",
+    "test:examples": "node examples/base64-chunk-boundaries/index.mts && node examples/base-n-record-mode/index.mts && node examples/crypto-streaming-encryption/index.mts && node examples/digest-verify/index.mts && node examples/helpers-ndjson-pipeline/index.mts",
     "lint": "eslint --flag unstable_native_nodejs_ts_config",
-    "typecheck": "tsc --noEmit && npm run typecheck --workspaces && tsc -p examples/base64-chunk-boundaries/tsconfig.json --noEmit",
+    "typecheck": "tsc --noEmit && npm run typecheck --workspaces && tsc -p examples/base64-chunk-boundaries/tsconfig.json --noEmit && tsc -p examples/base-n-record-mode/tsconfig.json --noEmit && tsc -p examples/crypto-streaming-encryption/tsconfig.json --noEmit && tsc -p examples/digest-verify/tsconfig.json --noEmit && tsc -p examples/helpers-ndjson-pipeline/tsconfig.json --noEmit",
     "build": "npm run build --workspaces",
     "clean": "npm run clean --workspaces"
   },
