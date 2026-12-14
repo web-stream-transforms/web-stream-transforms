@@ -48,9 +48,28 @@ const ciphertext = await collect(
 console.log(`Plaintext:  ${plaintext.length} bytes`);
 console.log(`Ciphertext: ${ciphertext.length} bytes (header + segments + tags)`);
 
-const restored = await collect(
-  chunked(ciphertext, 777).pipeThrough(decrypt(key, options)),
-);
+// Decrypt into a temporary sink and commit only after normal close:
+// plaintext is released segment by segment before the whole stream is
+// authenticated, so it must not become permanent early.
+let temporary: Uint8Array[] = [];
+let committed: Uint8Array | undefined;
+try {
+  await chunked(ciphertext, 777)
+    .pipeThrough(decrypt(key, options))
+    .pipeTo(new WritableStream({ write(chunk) { temporary.push(chunk); } }));
+  committed = await collect(new ReadableStream({
+    start(controller) {
+      for (const chunk of temporary) controller.enqueue(chunk);
+      controller.close();
+    },
+  }));
+  temporary = [];
+}
+catch (error) {
+  temporary = []; // discard
+  throw error;
+}
+const restored = committed;
 if (restored.length !== plaintext.length
   || !restored.every((byte, index) => byte === plaintext[index])) {
   throw new Error("Decrypted output does not match the plaintext");
@@ -62,13 +81,32 @@ console.log("Decrypted output matches the plaintext.");
 // if it were complete. In an application, decrypt into a temporary sink and
 // commit it only after the stream closes normally.
 const truncated = ciphertext.subarray(0, ciphertext.length - 10);
+let truncatedTemporary: Uint8Array[] = [];
 try {
-  await collect(chunked(truncated, 777).pipeThrough(decrypt(key, options)));
+  await chunked(truncated, 777)
+    .pipeThrough(decrypt(key, options))
+    .pipeTo(new WritableStream({ write(chunk) { truncatedTemporary.push(chunk); } }));
   throw new Error("Truncated ciphertext was not detected");
 }
 catch (error) {
   if (!(error instanceof DecryptError)) {
     throw error;
   }
-  console.log("Truncated ciphertext detected with DecryptError.");
+  truncatedTemporary = []; // discard the unauthenticated plaintext
+  console.log("Truncated ciphertext detected with DecryptError; temporary output discarded.");
+}
+
+// additionalData binds the ciphertext to a context: decrypting under a
+// different file id fails the same way, without revealing which check failed.
+try {
+  await collect(chunked(ciphertext, 777).pipeThrough(
+    decrypt(key, { ...options, additionalData: new TextEncoder().encode("other-file") }),
+  ));
+  throw new Error("additionalData mismatch was not detected");
+}
+catch (error) {
+  if (!(error instanceof DecryptError)) {
+    throw error;
+  }
+  console.log("additionalData mismatch detected with DecryptError.");
 }

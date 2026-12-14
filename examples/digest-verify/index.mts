@@ -42,26 +42,38 @@ console.log(`SHA-256: ${toHex(digestBytes)}`);
 // Verify: resolves only if the stream still matches the expected digest.
 // Data flows downstream before verification, so write to a temporary sink
 // and commit only after this resolves.
-await source()
-  .pipeThrough(verify(sha256(), digestBytes))
-  .pipeTo(new WritableStream());
-console.log("Verification passed.");
+let temporary: Uint8Array[] = [];
+let committedBytes: number;
+try {
+  await source()
+    .pipeThrough(verify(sha256(), digestBytes))
+    .pipeTo(new WritableStream({ write(chunk) { temporary.push(chunk); } }));
+  committedBytes = temporary.reduce((total, chunk) => total + chunk.length, 0);
+  temporary = [];
+}
+catch (error) {
+  temporary = []; // discard
+  throw error;
+}
+console.log(`Verification passed; committed ${committedBytes} bytes.`);
 
 // A tampered copy errors at end of stream with DigestMismatchError, which
 // carries only the algorithm name, never digest values.
 const tampered = new Uint8Array(digestBytes);
 tampered[0] = (tampered[0] ?? 0) ^ 0xff;
+let tamperedTemporary: Uint8Array[] = [];
 try {
   await source()
     .pipeThrough(verify(sha256(), tampered))
-    .pipeTo(new WritableStream());
+    .pipeTo(new WritableStream({ write(chunk) { tamperedTemporary.push(chunk); } }));
   throw new Error("Digest mismatch was not detected");
 }
 catch (error) {
   if (!(error instanceof DigestMismatchError)) {
     throw error;
   }
-  console.log(`Mismatch detected for algorithm: ${error.algorithm}`);
+  tamperedTemporary = []; // discard: bytes already flowed downstream
+  console.log(`Mismatch detected for algorithm: ${error.algorithm}; temporary output discarded.`);
 }
 
 // HMAC: digestStream() consumes a stream into a digest promise when the
