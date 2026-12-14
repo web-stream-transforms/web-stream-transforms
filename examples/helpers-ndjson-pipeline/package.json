@@ -10,6 +10,6 @@
     "start": "node index.mts"
   },
   "dependencies": {
-    "@web-stream-transforms/helpers": "^1.0.0"
+    "@web-stream-transforms/helpers": "^1.2.0"
   }
 }

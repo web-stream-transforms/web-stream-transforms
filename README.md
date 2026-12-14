@@ -114,7 +114,7 @@ try {
 await commitTemporary();
 ```
 
-See each package's README for full API details and options:
+See each package's README for full API details and options, and [`examples/`](./examples/README.md) for runnable end-to-end examples:
 
 - [`packages/helpers/README.md`](./packages/helpers/README.md)
 - [`packages/base-n/README.md`](./packages/base-n/README.md)

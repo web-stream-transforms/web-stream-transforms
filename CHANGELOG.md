@@ -4,10 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-14
+
 ### Changed
 
 - Added a "See Also" section to the `@web-stream-transforms/helpers` README linking the WHATWG Streams Standard, the TC39 Iterator Helpers, Joint Iteration (`Iterator.zip`), and Iterator Sequencing (`Iterator.concat`) proposals, and the MDN `TransformStream()` constructor reference. Documentation only; no API or behavior change.
 - Trimmed the root README (shorter helpers summary, shorthand factories in the usage example, per-package install wording, npm keyword search link) and added runnable examples under `examples/` for crypto (streaming encryption with truncation detection), digest (SHA-256 passthrough, verification, HMAC), helpers (NDJSON pipeline with `partition` and terminal functions), and base-n record mode, joining the existing Base64 chunk-boundaries example. Examples are typechecked by the root `typecheck` script (which CI runs) and executable via `npm run test:examples` so they cannot silently rot.
+- Aligned README documentation across packages: linked `examples/` from the root README, added "See Also" sections to the `@web-stream-transforms/digest` and `@web-stream-transforms/crypto` READMEs (and normalized the Tink specification link in `crypto`), added `npm run test:examples` to all package READMEs' Development commands, and updated `examples/*/package.json` dependency ranges to match the minimum package version required by each example's APIs (`^1.1.0` / `^1.2.0`). Documentation and examples only; no API or behavior change.
 
 ## [1.2.0] - 2026-12-11
 
@@ -45,7 +48,8 @@ All notable changes to this project will be documented in this file.
 - Added `@web-stream-transforms/helpers` with generic transforms (`MapTransformStream`, `FilterTransformStream`, `TakeTransformStream`, `TakeWhileTransformStream`, `DropTransformStream`, `DropWhileTransformStream`, `FlatMapTransformStream`, `ScanTransformStream`, `TapTransformStream`, `ChunkTransformStream`), binary subpath `@web-stream-transforms/helpers/binary` (`BinaryChunkTransformStream`, `BinaryTakeTransformStream`, `BinaryDropTransformStream`, `BinarySplitTransformStream`), and text subpath `@web-stream-transforms/helpers/text` (`TextLineTransformStream`, `TextSplitTransformStream`, `TextJoinTransformStream`).
 - Added `@web-stream-transforms/base-n` with pluggable `BaseNEncoderStream` / `BaseNDecoderStream` and `hex` (`base16`), `base32`, `base58` (with Base58Check), `base64`, and `base85` codecs.
 
-[Unreleased]: https://github.com/web-stream-transforms/web-stream-transforms/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/web-stream-transforms/web-stream-transforms/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/web-stream-transforms/web-stream-transforms/releases/tag/v1.2.1
 [1.2.0]: https://github.com/web-stream-transforms/web-stream-transforms/releases/tag/v1.2.0
 [1.1.0]: https://github.com/web-stream-transforms/web-stream-transforms/releases/tag/v1.1.0
 [1.0.0]: https://github.com/web-stream-transforms/web-stream-transforms/releases/tag/v1.0.0

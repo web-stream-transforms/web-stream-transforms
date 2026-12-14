@@ -168,6 +168,14 @@ Hasher contract: `digest()` is called exactly once, when the input ends. Calling
 
 The algorithms are pure TypeScript implementations with no WASM and no Web Crypto dependency (Web Crypto has no incremental hashing API). This keeps the package zero-dependency and portable to every Web Streams runtime, at the cost of raw throughput compared to native or WASM implementations. SHA-512/SHA-384 use hi/lo 32-bit word arithmetic and may be slower than SHA-256. For typical I/O-bound streaming workloads this is rarely the bottleneck; if you need maximum hashing throughput on huge buffers, a native/WASM hasher may be a better fit.
 
+## See Also
+
+- [FIPS 180-4 — Secure Hash Standard (SHS)](https://csrc.nist.gov/pubs/fips/180-4/upd1/final) (SHA-256, SHA-384, SHA-512)
+- [RFC 2104 — HMAC: Keyed-Hashing for Message Authentication](https://www.rfc-editor.org/rfc/rfc2104.html)
+- [RFC 1950 — ZLIB Compressed Data Format Specification](https://www.rfc-editor.org/rfc/rfc1950.html) (Adler-32)
+- [RFC 3720 — Internet Small Computer Systems Interface (iSCSI)](https://www.rfc-editor.org/rfc/rfc3720.html) (CRC32C / Castagnoli)
+- [WHATWG Streams Standard](https://streams.spec.whatwg.org/)
+
 ## Development
 
 From the repository root:
@@ -179,6 +187,7 @@ npm run typecheck
 npm run build
 npm test
 npm run test:smoke
+npm run test:examples
 ```
 
 ## License
