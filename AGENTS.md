@@ -39,7 +39,7 @@ When adding or changing public APIs, subpaths, packages, or examples:
 - Update `utils/smoke-test.ts` (which packs tarballs and verifies ESM imports, CJS `require()`, runtime behavior, and `.d.ts` typechecking with `skipLibCheck: false`).
 - Update the relevant package `README.md`, root `README.md` if package summaries change, and `CHANGELOG.md` under `## [Unreleased]` for notable user-facing changes.
 - If adding a new workspace package, also add its `tsconfig.build.json` to root `tsconfig.json` `references` and register it in `utils/smoke-test.ts`.
-- If adding a new example under `examples/`, add its `tsc -p ... --noEmit` check to root `package.json`'s `typecheck` script.
+- If adding a new example under `examples/`, add its `tsc -p ... --noEmit` check to root `package.json`'s `typecheck` script. Add it to the `test:examples` script (which CI executes) only if it is headless, self-terminating, non-interactive, and network-free; browser/server/interactive examples stay out of `test:examples` and document their manual run steps instead. See `examples/README.md`.
 
 ## Validation Commands
 
