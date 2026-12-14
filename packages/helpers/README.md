@@ -252,6 +252,7 @@ npm run typecheck
 npm run build
 npm test
 npm run test:smoke
+npm run test:examples
 ```
 
 ## License

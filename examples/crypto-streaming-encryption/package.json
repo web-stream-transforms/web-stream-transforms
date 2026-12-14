@@ -10,6 +10,6 @@
     "start": "node index.mts"
   },
   "dependencies": {
-    "@web-stream-transforms/crypto": "^1.0.0"
+    "@web-stream-transforms/crypto": "^1.2.0"
   }
 }

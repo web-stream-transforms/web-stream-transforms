@@ -10,7 +10,7 @@
     "start": "node index.mts"
   },
   "dependencies": {
-    "@web-stream-transforms/base-n": "^1.0.0",
-    "@web-stream-transforms/helpers": "^1.0.0"
+    "@web-stream-transforms/base-n": "^1.1.0",
+    "@web-stream-transforms/helpers": "^1.1.0"
   }
 }

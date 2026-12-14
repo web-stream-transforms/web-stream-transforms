@@ -141,8 +141,7 @@ for out-of-range values (raw key length, `keyLength`, `ciphertextSegmentSize`).
 
 ## Format and Tink compatibility
 
-The wire format is the Tink AES-GCM-HKDF streaming AEAD format
-(<https://developers.google.com/tink/streaming-aead/aes_gcm_hkdf_streaming>), restricted to
+The wire format is the [Tink AES-GCM-HKDF streaming AEAD format](https://developers.google.com/tink/streaming-aead/aes_gcm_hkdf_streaming), restricted to
 these fixed parameters, which is the range in which compatibility is claimed:
 
 - No keyset prefix (`ciphertextOffset = 0`); header is
@@ -169,6 +168,14 @@ The final segment is held back until the next input byte or the end of the input
 whether it is final, so output lags input by up to one segment on both the encrypting and
 decrypting sides.
 
+## See Also
+
+- [Google Tink — AES-GCM-HKDF Streaming AEAD](https://developers.google.com/tink/streaming-aead/aes_gcm_hkdf_streaming) (wire format specification)
+- [RFC 5869 — HMAC-based Extract-and-Expand Key Derivation Function (HKDF)](https://www.rfc-editor.org/rfc/rfc5869.html)
+- [NIST SP 800-38D — Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC](https://csrc.nist.gov/pubs/sp/800/38/d/final)
+- [WHATWG Streams Standard](https://streams.spec.whatwg.org/)
+- [W3C Web Cryptography API](https://www.w3.org/TR/WebCryptoAPI/)
+
 ## Development
 
 From the repository root:
@@ -180,6 +187,7 @@ npm run typecheck
 npm run build
 npm test
 npm run test:smoke
+npm run test:examples
 ```
 
 ## License
