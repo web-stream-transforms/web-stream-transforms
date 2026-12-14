@@ -233,6 +233,14 @@ All binary transforms accept any `AllowSharedBufferSource` (`Uint8Array`, `Array
 - **Partition buffering**: `PartitionStream` buffers chunks for an output that is not being read; `maxBufferedChunks` bounds that per-output buffer (see [Partitioning](#partitioning-two-outputs)).
 - **Binary buffer ownership**: Node.js `Buffer` inputs and other `ArrayBufferView` subclasses are normalized to plain `Uint8Array` views. `BinaryChunkTransformStream` and `BinarySplitTransformStream` copy emitted/retained slices (and the delimiter) so mutating the original `Buffer` does not affect output, whereas `BinaryTakeTransformStream` and `BinaryDropTransformStream` emit zero-copy `Uint8Array` views over the input buffer. Inputs backed by a `SharedArrayBuffer` are the exception: they are copied on normalization, so later mutation of the shared memory cannot change bytes already consumed.
 
+## See Also
+
+- [WHATWG Streams Standard](https://streams.spec.whatwg.org/) (the `ReadableStream` / `WritableStream` / `TransformStream` primitives this package builds on)
+- [TC39 Iterator Helpers proposal](https://github.com/tc39/proposal-iterator-helpers) (Stage 4; the iterator counterpart of this package's transforms and terminal functions)
+- [TC39 Joint Iteration proposal](https://github.com/tc39/proposal-joint-iteration) (Stage 4; `Iterator.zip` / `Iterator.zipKeyed`, the iterator counterpart of `zip`)
+- [TC39 Iterator Sequencing proposal](https://github.com/tc39/proposal-iterator-sequencing) (Stage 4; `Iterator.concat`, the iterator counterpart of `concat`)
+- [MDN — `TransformStream()` constructor](https://developer.mozilla.org/en-US/docs/Web/API/TransformStream/TransformStream) (reference for the underlying `TransformStream` and its transformer callbacks)
+
 ## Development
 
 From the repository root:

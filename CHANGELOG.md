@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Added a "See Also" section to the `@web-stream-transforms/helpers` README linking the WHATWG Streams Standard, the TC39 Iterator Helpers, Joint Iteration (`Iterator.zip`), and Iterator Sequencing (`Iterator.concat`) proposals, and the MDN `TransformStream()` constructor reference. Documentation only; no API or behavior change.
+
 ## [1.2.0] - 2026-12-11
 
 ### Added
