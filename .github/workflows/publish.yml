@@ -17,6 +17,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      # For the artifact metadata storage-record registration below.
+      artifact-metadata: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -53,6 +55,10 @@ jobs:
             console.log(pkgs.join("\n"));
           ')
           failed=()
+          # Pack each package first and stage that exact tarball, so the
+          # storage-record step below can register the SHA-256 of the very
+          # bytes npm holds (a re-pack would not be byte-identical).
+          mkdir -p staged-tarballs
           for pkg in "${packages[@]}"; do
             pkg_dir="packages/${pkg#*/}"
             version=$(node -p "require('./${pkg_dir}/package.json').version")
@@ -60,15 +66,16 @@ jobs:
               echo "Skipping ${pkg}@${version} (already published)"
               continue
             fi
+            tarball=$(cd "$pkg_dir" && npm pack --silent --pack-destination "$GITHUB_WORKSPACE/staged-tarballs")
             if [ "$DRY_RUN" = "true" ]; then
               echo "Dry-run staging ${pkg}@${version}..."
-              if ! (cd "$pkg_dir" && npm stage publish --provenance --dry-run); then
+              if ! npm stage publish "$GITHUB_WORKSPACE/staged-tarballs/${tarball}" --provenance --dry-run; then
                 echo "::error::Failed to dry-run stage ${pkg}@${version}"
                 failed+=("${pkg}@${version}")
               fi
             else
               echo "Staging ${pkg}@${version}..."
-              if ! (cd "$pkg_dir" && npm stage publish --provenance); then
+              if ! npm stage publish "$GITHUB_WORKSPACE/staged-tarballs/${tarball}" --provenance; then
                 echo "::error::Failed to stage ${pkg}@${version}"
                 failed+=("${pkg}@${version}")
               fi
@@ -76,6 +83,71 @@ jobs:
           done
           if [ "${#failed[@]}" -gt 0 ]; then
             echo "::error::Failed packages: ${failed[*]}"
+            exit 1
+          fi
+      # Register a GitHub artifact metadata storage record for every package,
+      # linking its tarball SHA-256 to its npm location so it shows up on the
+      # organization's linked artifacts page. Registration happens right
+      # after staging, mirroring the NuGet staging flow: a staged version is
+      # already reserved and its tarball immutable, and Approve only promotes
+      # those same bytes to public access (the artifact URL starts resolving
+      # then). Waiting for Approve is not an option here because approval is
+      # manual and may happen hours later. Packages that were already
+      # published (re-runs) are registered from the registry tarball instead.
+      # continue-on-error because the metadata is ancillary information —
+      # reaching npm staging above is the release-critical path, and a
+      # registration failure stays visible in this step's log without
+      # blocking GitHub Packages.
+      - name: Register artifact metadata storage records
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "Dry run: skipping storage-record registration"
+            exit 0
+          fi
+          mapfile -t packages < <(node -e '
+            const fs = require("node:fs");
+            const pkgs = fs.readdirSync("packages", { withFileTypes: true })
+              .filter(d => d.isDirectory())
+              .map(d => JSON.parse(fs.readFileSync(`packages/${d.name}/package.json`, "utf8")).name)
+              .sort((a, b) => a.localeCompare(b));
+            console.log(pkgs.join("\n"));
+          ')
+          failed=()
+          for pkg in "${packages[@]}"; do
+            pkg_dir="packages/${pkg#*/}"
+            version=$(node -p "require('./${pkg_dir}/package.json').version")
+            tarball_name="${pkg#@}"
+            tarball="staged-tarballs/${tarball_name//\//-}-${version}.tgz"
+            if [ ! -f "$tarball" ]; then
+              # Not staged in this run: register the published tarball, if any.
+              tarball_url=$(npm view "${pkg}@${version}" dist.tarball 2>/dev/null || true)
+              if [ -z "$tarball_url" ]; then
+                echo "::warning::No staged or published tarball for ${pkg}@${version}; skipping registration"
+                continue
+              fi
+              tarball="${RUNNER_TEMP}/${tarball_name//\//-}-${version}.tgz"
+              curl -fsSL -o "$tarball" "$tarball_url"
+            fi
+            digest="sha256:$(sha256sum "$tarball" | awk '{print $1}')"
+            echo "Registering ${pkg}@${version} (${digest})"
+            if ! gh api --method POST "orgs/${{ github.repository_owner }}/artifacts/metadata/storage-record" \
+              -f name="$pkg" \
+              -f digest="$digest" \
+              -f registry_url="https://www.npmjs.com/" \
+              -f version="$version" \
+              -f artifact_url="https://www.npmjs.com/package/${pkg}/v/${version}" \
+              -f status="active" \
+              -f github_repository="${{ github.event.repository.name }}"; then
+              echo "::warning::Failed to register storage record for ${pkg}@${version}"
+              failed+=("${pkg}@${version}")
+            fi
+          done
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Failed storage-record registrations: ${failed[*]}"
             exit 1
           fi
 

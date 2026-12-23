@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- The publish workflow now packs each package and stages that exact tarball to npm, then registers a GitHub artifact metadata storage record linking the tarball's SHA-256 digest to its npm version page, so releases appear on the organization's linked artifacts page. Registration failures do not block publishing. No API or behavior change.
+
 ## [1.2.1] - 2026-12-14
 
 ### Changed
