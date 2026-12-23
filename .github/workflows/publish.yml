@@ -97,7 +97,9 @@ jobs:
       # continue-on-error because the metadata is ancillary information —
       # reaching npm staging above is the release-critical path, and a
       # registration failure stays visible in this step's log without
-      # blocking GitHub Packages.
+      # blocking GitHub Packages. The repository field (the package name
+      # within the npm registry) is required for the artifact page to show
+      # an artifact repository instead of "None detected".
       - name: Register artifact metadata storage records
         continue-on-error: true
         env:
@@ -138,6 +140,7 @@ jobs:
               -f name="$pkg" \
               -f digest="$digest" \
               -f registry_url="https://www.npmjs.com/" \
+              -f repository="$pkg" \
               -f version="$version" \
               -f artifact_url="https://www.npmjs.com/package/${pkg}/v/${version}" \
               -f status="active" \
